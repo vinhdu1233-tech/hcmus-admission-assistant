@@ -144,6 +144,7 @@ def path():
 def _open(p):
     c=sqlite3.connect(str(p), timeout=15)
     c.row_factory=sqlite3.Row
+    c.create_function("casefold",1,lambda s:s.casefold() if s else "")
     c.execute("PRAGMA foreign_keys=ON")
     c.execute("PRAGMA busy_timeout=15000")
     return c

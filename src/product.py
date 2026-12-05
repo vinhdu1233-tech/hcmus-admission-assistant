@@ -99,7 +99,7 @@ def admin_questions(request:Request,start:str|None=None,end:str|None=None,sort:L
     args=[time.time()-30*86400];clauses=["q.created_at>=?"]
     if start:clauses.append("q.created_at>=?");args.append(parse_date(start))
     if end:clauses.append("q.created_at<?");args.append(parse_date(end))
-    if q.strip():clauses.append("instr(lower(q.question),lower(?))>0");args.append(q.strip())
+    if q.strip():clauses.append("instr(casefold(q.question),casefold(?))>0");args.append(q.strip())
     where=" AND ".join(clauses);order="DESC" if sort=="newest" else "ASC"
     with db() as c:
         count=c.execute("SELECT COUNT(*) FROM question_logs q WHERE "+where,args).fetchone()[0]
@@ -118,7 +118,7 @@ def admin_users(request:Request):
 def admin_lock(uid:int,request:Request):
     require_admin(request)
     with db(True) as c:
-        if not c.execute("UPDATE users SET hard_locked=1,locked_until=0 WHERE id=? AND role='student'",(uid,)).rowcount:error(404,"Chỉ có thể khóa tài khoản Student.")
+        if not c.execute("UPDATE users SET hard_locked=1,locked_until=0,failed=0,lock_round=0 WHERE id=? AND role='student'",(uid,)).rowcount:error(404,"Chỉ có thể khóa tài khoản Student.")
         c.execute("DELETE FROM sessions WHERE user_id=?",(uid,))
     return {"ok":True}
 @router.post("/admin/users/{uid}/unlock")

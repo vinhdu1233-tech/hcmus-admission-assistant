@@ -186,6 +186,7 @@ def main():
         ap.locator("#refresh-admin").click()
         ap.on("dialog",lambda dialog:dialog.accept())
         ap.locator(".candidate-card.pending").filter(has_text="TEST rejection").get_by_role("button",name="Từ chối đề xuất").click()
+        ap.locator("#action-confirm .confirm-ok").click()
         expect(ap.locator(".candidate-card.rejected").filter(has_text="TEST rejection")).to_be_visible()
         result.append("admin_review_modal_approval_and_rejection")
         inbox=student.request.get(BASE+"/api/product/calendar/notices").json()

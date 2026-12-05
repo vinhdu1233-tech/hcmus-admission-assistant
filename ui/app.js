@@ -1,3 +1,4 @@
+import {confirmAction} from './confirm-dialog.mjs';
 /*
  * HCMUS Guide · Frontend client (Node.js server at ./server.mjs)
  * No frontend build or third-party JS dependencies needed.
@@ -372,9 +373,10 @@ planner.addForm.addEventListener('submit',event=>{
  const id='custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
  plannerState.extra.push({id,title});planner.addInput.value='';savePlanner();renderPlanner();
 });
-planner.reset.addEventListener('click',()=>{
+planner.reset.addEventListener('click',async()=>{
  if(!planReady||!selectedMethod())return;
- if(!confirm('Bỏ đánh dấu tất cả việc đã hoàn thành trong checklist hiện tại?'))return;
+ const owner=planOwner,key=plannerKey();
+ if(!await confirmAction('Bỏ đánh dấu tất cả việc đã hoàn thành trong checklist hiện tại?')||!planReady||planOwner!==owner||plannerKey()!==key)return;
  plannerState.done=[];savePlanner();renderPlanner();
 });
 document.querySelectorAll('.js-open-planner').forEach(button=>{

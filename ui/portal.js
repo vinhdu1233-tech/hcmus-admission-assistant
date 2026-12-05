@@ -1,3 +1,4 @@
+import {confirmAction} from './confirm-dialog.mjs';
 import {groupCalendarEvents} from './calendar-grouping.mjs';
 const $=id=>document.getElementById(id);
 const apiBase='/api/product';
@@ -32,6 +33,7 @@ function fields(form){return Object.fromEntries(new FormData(form));}
 function showAuthTab(tab){for(const f of ['login','register','reset']){$(f+'-form').hidden=f!==tab;document.querySelector('[data-auth-tab="'+f+'"]').classList.toggle('active',f===tab);}}
 document.querySelectorAll('[data-auth-tab]').forEach(b=>b.onclick=()=>showAuthTab(b.dataset.authTab));
 showAuthTab('login');
+for(const input of document.querySelectorAll('input[type=password]')){const wrap=el('div',undefined,'password-wrap');input.before(wrap);wrap.append(input);const toggle=button('Hiện',()=>{const shown=input.type==='password';input.type=shown?'text':'password';toggle.textContent=shown?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(shown));});toggle.setAttribute('aria-label','Hiện hoặc ẩn mật khẩu');toggle.setAttribute('aria-pressed','false');wrap.append(toggle);input.form.addEventListener('reset',()=>{input.type='password';toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');});}
 function announceAccountChange(){try{localStorage.setItem('hcmus:auth-change',String(Date.now())+Math.random());}catch{}}
 window.addEventListener('storage',e=>{if(e.key==='hcmus:auth-change'){document.querySelector('main').hidden=true;location.reload();}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
@@ -46,7 +48,7 @@ async function showPage(){
   if(!['account','calendar','dashboard'].includes(target))target='calendar';
   if(target==='dashboard'&&user?.role!=='admin'){target='account';location.hash='account';flash('Dashboard chỉ dành cho Admin.',true);}
   for(const id of ['account','calendar','dashboard'])$(id).hidden=id!==target;
-  if(target==='calendar'){await loadCalendar(initialFilters.has('year'));await refreshMonitor();await refreshNotices();await refreshPush();}
+  if(target==='calendar'){await loadCalendar(firstCalendarJump);firstCalendarJump=false;await refreshMonitor();await refreshNotices();await refreshPush();}
   if(target==='dashboard')await loadAdmin();
 }
 window.addEventListener('hashchange',()=>safe(showPage));
@@ -65,17 +67,21 @@ document.querySelectorAll('[data-send-code]').forEach(b=>b.addEventListener('cli
   b.disabled=true;try{const d=await api('/auth/'+b.dataset.sendCode+'/code',{method:'POST',body:{email:email.value}});flash(d.message||'Đã gửi mã.');setTimeout(()=>b.disabled=false,60000);}
   catch(e){b.disabled=false;throw e;}
 })));
-$('logout').onclick=()=>safe(async()=>{let sub=null;try{const reg=await navigator.serviceWorker?.getRegistration('/');sub=await reg?.pushManager?.getSubscription();}catch{}await api('/auth/logout',{method:'POST',body:sub?{endpoint:sub.endpoint}:{}});if(sub){try{await sub.unsubscribe();}catch{}}announceAccountChange();location.replace('/portal.html#account');});
+$('logout').onclick=()=>safe(async()=>{let sub=null;try{const reg=await navigator.serviceWorker?.getRegistration('/');sub=await reg?.pushManager?.getSubscription();}catch{}await api('/auth/logout',{method:'POST',body:sub?{endpoint:sub.endpoint}:{}});if(sub){try{await sub.unsubscribe();}catch{}}announceAccountChange();user=null;await refreshUser();showAuthTab('login');location.hash='account';await showPage();});
 $('change-password').onclick=()=>{ $('auth-forms').hidden=false;showAuthTab('reset');fill($('reset-form'),'email',user.email);};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-for(const id of ['day-dialog','candidate-dialog'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close();});
+$('day-dialog').addEventListener('click',e=>{if(e.target===$('day-dialog'))$('day-dialog').close();});
+$('candidate-dialog').addEventListener('cancel',e=>e.preventDefault());
 const currentYear=Number(selected.slice(0,4));
 for(let y=2025;y<=Math.max(currentYear+2,2028);y++){$('year').append(new Option(String(y),String(y)));}
 $('year').value=String(currentYear);
-const initialFilters=new URLSearchParams(location.search);if([...$('year').options].some(o=>o.value===initialFilters.get('year')))$('year').value=initialFilters.get('year');if(['1a','1b','2','all'].includes(initialFilters.get('method')))$('method').value=initialFilters.get('method');
+const initialFilters=new URLSearchParams(location.search);let firstCalendarJump=initialFilters.has('year')&&!initialFilters.has('date');if([...$('year').options].some(o=>o.value===initialFilters.get('year')))$('year').value=initialFilters.get('year');if(['1a','1b','2','all'].includes(initialFilters.get('method')))$('method').value=initialFilters.get('method');
+if(/^\d{4}-\d{2}-\d{2}$/.test(initialFilters.get('date')||'')&&Number.isFinite(Date.parse(initialFilters.get('date'))))jumpToDate(initialFilters.get('date'));
+if(['month','week','day','agenda'].includes(initialFilters.get('view')))$('calendar-view').value=initialFilters.get('view');
+function persistCalendar(){if(location.hash!=='#calendar'&&location.hash!=='')return;const u=new URL(location.href);for(const [k,v] of Object.entries({year:$('year').value,method:$('method').value,date:selected,view:$('calendar-view').value}))u.searchParams.set(k,v);history.replaceState(null,'',u);}
 function keyDate(d){return d.toISOString().slice(0,10);}
 function eventClass(e){return e.variants?'shared':e.user_id!==null?'personal':'m'+e.method;}
-function visibleEvents(){const q=$('calendar-search').value.trim().toLocaleLowerCase('vi');return groupCalendarEvents(calendarData.events.filter(e=>($('personal-visible').checked||e.user_id===null)&&(!q||(e.title+' '+e.note).toLocaleLowerCase('vi').includes(q))));}
+function visibleEvents(){const q=$('calendar-search').value.trim().toLocaleLowerCase('vi');return groupCalendarEvents(calendarData.events.filter(e=>(e.user_id===null||($('personal-visible').checked&&($('past-personal').checked||e.ends>=Date.now()/1000)))&&(!q||(e.title+' '+e.note).toLocaleLowerCase('vi').includes(q))));}
 function onDay(e,k){return dateKey(e.starts)<=k&&dateKey(e.ends)>=k;}
 function eventRow(e){const row=button(e.title,()=>showEvent(e),'event-row '+(e.id===searchId?'search-hit':''));row.append(el('small',timeText(e.starts)+(e.ends!==e.starts?' → '+timeText(e.ends):'')+(e.variants?' · Phương thức '+e.variants.map(v=>v.method).join(', '):'')));return row;}
 let searchIndex=-1,searchId=null;
@@ -115,6 +121,7 @@ function makeDay(d,events,week=false){
  if(week&&!matches.length)cell.append(el('span','—','hint'));return cell;
 }
 function renderCalendar(){
+ $('calendar-date').value=selected;persistCalendar();
  const view=$('calendar-view').value,events=visibleEvents();
  $('month-grid').hidden=view!=='month';document.querySelector('.weekdays').hidden=view!=='month';$('alternate-view').hidden=view==='month';
  const fmt=new Intl.DateTimeFormat('vi-VN',{dateStyle:'full',timeZone:'UTC'}),selectedDate=new Date(selected+'T00:00:00Z');
@@ -174,8 +181,9 @@ async function loadCalendar(jump=false){
 }
 $('prev').onclick=()=>moveCalendar(-1);
 $('next').onclick=()=>moveCalendar(1);
-$('today').onclick=()=>safe(async()=>{selected=dateKey(Date.now()/1000);month=new Date(selected+'T00:00:00Z');month.setUTCDate(1);$('year').value=selected.slice(0,4);await loadCalendar();});
-$('year').onchange=()=>safe(()=>loadCalendar(true));$('method').onchange=()=>safe(()=>loadCalendar(true));$('personal-visible').onchange=renderCalendar;
+$('today').onclick=()=>safe(async()=>{$('calendar-search').value='';searchId=null;selected=dateKey(Date.now()/1000);month=new Date(selected+'T00:00:00Z');month.setUTCDate(1);$('year').value=selected.slice(0,4);await loadCalendar();});
+$('year').onchange=()=>safe(()=>loadCalendar(true));$('method').onchange=()=>safe(()=>loadCalendar(true));$('personal-visible').onchange=renderCalendar;$('past-personal').onchange=renderCalendar;
+$('calendar-date').onchange=()=>safe(async()=>{const k=$('calendar-date').value;if(!k||!$('calendar-date').reportValidity())return;$('calendar-search').value='';searchId=null;jumpToDate(k);const y=k.slice(0,4);if(![...$('year').options].some(o=>o.value===y))$('year').append(new Option(y,y));$('year').value=y;await loadCalendar();});
 $('follow-method').onchange=()=>safe(async()=>{await api('/calendar/follow',{method:'POST',body:{method:$('method').value,enabled:$('follow-method').checked}});flash('Đã lưu lựa chọn theo dõi.');await loadCalendar();});
 function openPersonal(e){
   if(!requireLogin())return;
@@ -187,6 +195,8 @@ function openPersonal(e){
 $('new-event').onclick=()=>openPersonal(null);
 $('personal-form').onsubmit=event=>{event.preventDefault();safe(async()=>{
   const d=fields(event.target),id=d.id;delete d.id;d.start=dateISO(d.start);d.end=dateISO(d.end);
+  if(Date.parse(d.start)<=Date.now()||Date.parse(d.end)<=Date.now())throw Error('Không thể lưu sự kiện cá nhân có thời gian đã qua.');
+  if(/[<>]/.test(d.title)||!d.title.trim())throw Error('Tiêu đề phải là văn bản thuần.');
   await api('/calendar/personal'+(id?'/'+encodeURIComponent(id):''),{method:id?'PUT':'POST',body:d});
   $('event-dialog').close();flash('Đã lưu sự kiện.');await loadCalendar();
 });};
@@ -209,7 +219,7 @@ function showEvent(e){
   if(user){
     if(e.user_id!==null){
       box.append(button('Sửa sự kiện',()=>{$('detail-dialog').close();openPersonal(e);}));
-      box.append(button('Xóa sự kiện',async()=>{if(!confirm('Xóa sự kiện cá nhân và các lời nhắc?'))return;await api('/calendar/personal/'+encodeURIComponent(e.id),{method:'DELETE'});$('detail-dialog').close();await loadCalendar();flash('Đã xóa.');}));
+      box.append(button('Xóa sự kiện',async()=>{if(!await confirmAction('Gỡ sự kiện và lời nhắc khỏi lịch? Thông báo đã nhận vẫn được giữ.'))return;await api('/calendar/personal/'+encodeURIComponent(e.id),{method:'DELETE'});$('detail-dialog').close();await loadCalendar();flash('Đã xóa.');}));
     }
     const form=el('form');form.append(el('h3','Nhắc lịch riêng của bạn'));
     for(const edge of ['start','end']){
@@ -231,6 +241,7 @@ function showEvent(e){
 }
 function decodeVapid(s){const b64=s.replace(/-/g,'+').replace(/_/g,'/');const padded=b64+'='.repeat((4-b64.length%4)%4);return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));}
 async function refreshPush(){
+  $('enable-push').textContent='Bật thông báo';
   const supported='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&window.isSecureContext;
   $('enable-push').disabled=!user||!supported;$('disable-push').disabled=!user||!supported;
   if(!supported){$('push-status').textContent='Thiết bị/trình duyệt chưa hỗ trợ Web Push hoặc trang chưa dùng HTTPS.';return;}
@@ -238,7 +249,9 @@ async function refreshPush(){
   if(!config.enabled){$('enable-push').disabled=true;$('push-status').textContent='Server chưa được cấu hình VAPID.';return;}
   const reg=pushRegistration=await navigator.serviceWorker.register('/product-sw.js',{scope:'/'});
   const sub=await reg?.pushManager.getSubscription();
-  $('push-status').textContent=Notification.permission==='denied'?'Bạn đã chặn thông báo. Thay đổi trong cài đặt thiết bị.':sub?'Thiết bị có subscription. Nhấn Bật để liên kết với tài khoản hiện tại.':'Chưa bật trên thiết bị này.';
+  const linked=!!(user&&sub&&Notification.permission==='granted'&&(await api('/push/status',{method:'POST',body:{endpoint:sub.endpoint}})).enabled);
+  $('enable-push').disabled=!user||linked||Notification.permission==='denied';$('enable-push').textContent=linked?'Đã bật thông báo':'Bật thông báo';$('disable-push').disabled=!user||!linked;
+  $('push-status').textContent=Notification.permission==='denied'?'Bạn đã chặn thông báo. Thay đổi trong cài đặt thiết bị.':linked?'Đã bật trên thiết bị này.':sub?'Thiết bị có subscription. Nhấn Bật để liên kết với tài khoản hiện tại.':'Chưa bật trên thiết bị này.';
 }
 $('enable-push').onclick=()=>safe(async()=>{
   if(!requireLogin())return;
@@ -316,7 +329,7 @@ async function refreshProposals(){
 async function refreshNotices(){const b=$('notices');$('nav-notices').hidden=!user;$('read-all').hidden=!user;if(!user){b.replaceChildren(el('p','Đăng nhập để xem thông báo của bạn.','hint'));$('notice-total').textContent='';return;}
   const owner=user.id;const d=await api('/calendar/notices');if(user?.id!==owner)return;b.replaceChildren();$('notice-total').textContent=d.unread?d.unread+' chưa đọc':'Đã đọc hết';if(!d.items.length)b.append(el('p','Chưa có thông báo.','hint'));
   $('unread-count').textContent=d.unread?'('+d.unread+')':'';
-  for(const n of d.items){const item=el('div',undefined,'entry'+(!n.read_at?' unread':''));item.append(el('span',n.kind==='announcement'?'Thông báo tuyển sinh':n.kind==='change'?'Cập nhật lịch':'Nhắc lịch','notice-type'),el('strong',(!n.read_at?'● ':'')+n.title),el('p',timeText(n.created_at),'hint'),button('Xem sự kiện',async()=>{await api('/calendar/notices/'+n.id+'/read',{method:'POST',body:{}});await refreshNotices();if(n.kind==='change'){await refreshProposals();$('personal-plans-panel').scrollIntoView({behavior:'smooth'});}else await openNoticeEvent(n.event_id);}),button('Đã đọc',async()=>{await api('/calendar/notices/'+n.id+'/read',{method:'POST',body:{}});await refreshNotices();}));b.append(item);}
+  for(const n of d.items){const item=el('div',undefined,'entry'+(!n.read_at?' unread':''));item.append(el('span',n.kind==='announcement'?'Thông báo tuyển sinh':n.kind==='change'?'Cập nhật lịch':'Nhắc lịch','notice-type'),el('strong',(!n.read_at?'● ':'')+n.title),el('p',timeText(n.created_at),'hint'),button('Xem sự kiện',async()=>{await api('/calendar/notices/'+n.id+'/read',{method:'POST',body:{}});await refreshNotices();if(n.kind==='change'){await refreshProposals();$('personal-plans-panel').scrollIntoView({behavior:'smooth'});}else if(n.event_archived)flash('Sự kiện đã được gỡ khỏi lịch. Thông báo được giữ lại.');else await openNoticeEvent(n.event_id);}),button('Đã đọc',async()=>{await api('/calendar/notices/'+n.id+'/read',{method:'POST',body:{}});await refreshNotices();}));b.append(item);}
 }
 $('read-all').onclick=()=>safe(async()=>{await api('/calendar/notices/read-all',{method:'POST',body:{}});await refreshNotices();});
 $('nav-notices').onclick=()=>setTimeout(()=>$('notices').scrollIntoView({behavior:'smooth'}),350);
@@ -329,7 +342,7 @@ function dateStart(value){return value?value+'T00:00:00+07:00':null;}
 function dateEnd(value){if(!value)return null;const d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return keyDate(d)+'T00:00:00+07:00';}
 async function loadQuestions(){
   const f=fields($('filters')),p=new URLSearchParams({sort:f.sort,limit:'50',offset:String(questionOffset)});
-  if(f.start)p.set('start',dateStart(f.start));if(f.end)p.set('end',dateEnd(f.end));
+  if(f.start)p.set('start',dateStart(f.start));if(f.end)p.set('end',dateEnd(f.end));if(f.q.trim())p.set('q',f.q.trim());
   const data=await api('/admin/questions?'+p),body=$('questions');body.replaceChildren();
   const kpis=$('kpis');kpis.replaceChildren();for(const [label,total] of [['Tổng câu hỏi',data.total],...data.by_intent.map(x=>[x.intent,x.total])]){const n=el('div',undefined,'kpi');n.append(el('strong',String(total)),el('span',label));kpis.append(n);}
   for(const item of data.items){
@@ -341,20 +354,28 @@ async function loadQuestions(){
 $('filters').onsubmit=e=>{e.preventDefault();questionOffset=0;safe(loadQuestions);};
 $('questions-prev').onclick=()=>safe(async()=>{questionOffset=Math.max(0,questionOffset-50);await loadQuestions();});
 $('questions-next').onclick=()=>safe(async()=>{questionOffset+=50;await loadQuestions();});
-async function loadUsers(){const d=await api('/admin/users'),b=$('users');b.replaceChildren();for(const u of d.items){
-  const state=u.hard_locked?'Khóa vĩnh viễn':u.locked_until>Date.now()/1000?'Khóa đến '+timeText(u.locked_until):'Hoạt động';
-  const tr=el('tr');for(const v of [u.username,u.role,String(u.failed),state])tr.append(el('td',v));
-  const td=el('td');const unlock=button('Mở khóa',async()=>{if(!confirm('Mở khóa '+u.username+'?'))return;await api('/admin/users/'+u.id+'/unlock',{method:'POST',body:{}});await loadUsers();flash('Đã mở khóa.');});unlock.disabled=!u.lock_round&&!u.hard_locked;td.append(unlock);tr.append(td);b.append(tr);
-}}
+$('export-questions').onclick=()=>safe(async()=>{const btn=$('export-questions');btn.disabled=true;try{const f=fields($('filters')),p=new URLSearchParams({sort:f.sort,limit:'200'});if(f.start)p.set('start',dateStart(f.start));if(f.end)p.set('end',dateEnd(f.end));if(f.q.trim())p.set('q',f.q.trim());let rows=[];for(let offset=0;;offset+=200){p.set('offset',String(offset));const d=await api('/admin/questions?'+p);rows.push(...d.items);if(offset+d.items.length>=d.total||!d.items.length)break;if(offset>=9800)throw Error('Quá 10.000 dòng; hãy lọc khoảng ngày ngắn hơn.');}const csvCell=value=>{let s=String(value??'');if(/^[\\s\\uFEFF]*[=+@-]|^[\\t\\r\\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};const csv=[['Thời gian','Username','Câu hỏi','Intent','Status','Latency ms'],...rows.map(x=>[timeText(x.created_at),x.username,x.question,x.intent,x.status,x.latency_ms])].map(row=>row.map(csvCell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'})),link=el('a');link.href=url;link.download='hcmus-questions.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}finally{btn.disabled=false;}});
+let adminUsers=[];
+async function loadUsers(){adminUsers=(await api('/admin/users')).items;renderUsers();}
+function renderUsers(){const q=$('user-search').value.trim().toLocaleLowerCase('vi'),filter=$('user-filter').value;
+ for(const [role,id] of [['student','users'],['admin','admin-users']]){const b=$(id);b.replaceChildren();for(const u of adminUsers){const locked=!!u.hard_locked||u.locked_until>Date.now()/1000;if(u.role!==role||(q&&!((u.username+' '+u.email).toLocaleLowerCase('vi').includes(q)))||(filter==='locked'&&!locked)||(filter==='active'&&locked)||(filter==='admin'&&role!=='admin'))continue;
+ const state=u.hard_locked?'Khóa vô thời hạn':locked?'Khóa đến '+timeText(u.locked_until):'Hoạt động';
+ const tr=el('tr');for(const v of [u.username+' · '+u.email,u.role,String(u.locked_until&& !locked?0:u.failed),state])tr.append(el('td',v));
+ const td=el('td');const unlock=button('Mở khóa',async()=>{if(!await confirmAction('Mở khóa '+u.username+'?'))return;await api('/admin/users/'+u.id+'/unlock',{method:'POST',body:{}});await loadUsers();flash('Đã mở khóa.');});unlock.disabled=!locked;
+ const lock=button('Khóa',async()=>{if(!await confirmAction('Khóa '+u.username+' vô thời hạn và thu hồi các phiên đăng nhập?'))return;await api('/admin/users/'+u.id+'/lock',{method:'POST',body:{}});await loadUsers();flash('Đã khóa tài khoản.');});lock.disabled=locked||role!=='student';td.append(unlock,lock);tr.append(td);b.append(tr);}
+ if(!b.children.length){const tr=el('tr'),td=el('td','Không có tài khoản phù hợp.');td.colSpan=5;tr.append(td);b.append(tr);}
+ }}
+$('user-search').oninput=renderUsers;$('user-filter').onchange=renderUsers;
 async function loadOfficialEvents(){
   const f=$('official-form'),year=f.elements.year.value;const data=await api('/calendar?year='+encodeURIComponent(year)+'&method=all');
   adminEvents=data.events.filter(e=>e.user_id===null);
-  const list=$('official-event');list.replaceChildren(new Option('Thêm mới',''));for(const e of adminEvents)list.append(new Option(e.title,e.id));
+  const list=$('official-event');list.replaceChildren(new Option('Thêm mới',''));$('delete-official').disabled=true;for(const e of adminEvents)list.append(new Option(e.title,e.id));
 }
 $('official-form').elements.year.onchange=()=>safe(loadOfficialEvents);
-$('official-event').onchange=()=>{const f=$('official-form'),e=adminEvents.find(e=>e.id===f.elements.id.value);if(!e)return;for(const [k,v]of Object.entries({method:e.method,title:e.title,start:localInput(e.starts),end:localInput(e.ends),source_url:e.source_url,note:e.note}))fill(f,k,v);};
+$('official-event').onchange=()=>{const f=$('official-form'),e=adminEvents.find(e=>e.id===f.elements.id.value);$('delete-official').disabled=!e;if(!e)return;for(const [k,v]of Object.entries({method:e.method,title:e.title,start:localInput(e.starts),end:localInput(e.ends),source_url:e.source_url,note:e.note}))fill(f,k,v);};
+$('delete-official').onclick=()=>safe(async()=>{const id=$('official-event').value;if(!id||!await confirmAction('Gỡ mốc chính thức? Lời nhắc đang chờ sẽ bị hủy, lịch sử được giữ.'))return;await api('/admin/calendar/'+encodeURIComponent(id),{method:'DELETE'});await loadOfficialEvents();flash('Đã gỡ mốc chính thức.');});
 $('official-form').onsubmit=e=>{e.preventDefault();safe(async()=>{const d=fields(e.target);d.year=Number(d.year);d.id=d.id||null;d.start=dateISO(d.start);d.end=dateISO(d.end);
-  if(!confirm('Bạn đã đối chiếu đúng ngày, năm, phương thức và nguồn HCMUS?'))return;
+  if(!await confirmAction((Date.parse(d.end)<=Date.now()?'Cảnh báo: mốc đã kết thúc trong quá khứ. ':'')+'Bạn đã đối chiếu đúng ngày, năm, phương thức và nguồn HCMUS?'))return;
   await api('/admin/calendar',{method:'POST',body:d});flash('Đã lưu mốc chính thức.');await loadOfficialEvents();
 });};
 async function reviewCandidate(c){
@@ -371,6 +392,7 @@ async function reviewCandidate(c){
  const check=el('label',undefined,'check review-confirm'),input=document.createElement('input');input.type='checkbox';input.required=true;check.append(input,document.createTextNode('Tôi đã đọc nguồn, xác nhận đối tượng, ngày giờ và chọn đúng sự kiện mới / cũ.'));f.append(check);
  const actions=el('div',undefined,'controls'),submit=el('button','Xác minh & công bố');submit.type='submit';actions.append(submit,button('Hủy — chưa quyết định',()=>$('candidate-dialog').close()));f.append(errorBox,actions);
  f.onsubmit=e=>{e.preventDefault();safe(async()=>{submit.disabled=true;errorBox.hidden=true;try{const d=fields(f);d.id=d.id||null;d.year=Number(d.year);d.start=dateISO(d.start);d.end=dateISO(d.end);d.source_url=c.url;
+  if(Date.parse(d.end)<=Date.now()&&!await confirmAction('Cảnh báo: mốc đã kết thúc trong quá khứ. Vẫn công bố làm dữ liệu lịch sử?'))return;
   await api('/admin/monitor/candidates/'+c.id+'/publish',{method:'POST',body:d});
   $('candidate-dialog').close();flash('✓ Đã xác minh và công bố lịch.');await Promise.all([loadCandidates(),loadOfficialEvents()]);
  }catch(err){errorBox.textContent=err.message;errorBox.hidden=false;}finally{submit.disabled=false;}});};
@@ -385,7 +407,7 @@ async function loadCandidates(){
   const row=el('article',undefined,'candidate-card '+c.state),header=el('div',undefined,'candidate-head');
   header.append(el('strong',c.year+' · Phương thức '+c.method+' · '+c.title),el('span',({pending:'Chờ xác minh',reviewed:'✓ Đã xử lý',rejected:'✕ Đã từ chối',superseded:'Đã có phiên bản mới'})[c.state]||c.state,'review-status '+c.state));
   row.append(header,el('p',(c.starts===null?'Chưa xác định bắt đầu':timeText(c.starts))+' → '+timeText(c.ends),'candidate-dates'),el('pre',c.evidence,'review-evidence'),el('p',c.precision_note,'hint'),sourceLink(c.url));
-  if(c.state==='pending'){const actions=el('div',undefined,'controls');actions.append(button('Điền vào form để kiểm chứng',()=>reviewCandidate(c),'primary-action'),button('Từ chối đề xuất',async()=>{if(!confirm('Từ chối đề xuất này? Lịch hiện tại không thay đổi.'))return;await api('/admin/monitor/candidates/'+c.id+'/decision',{method:'POST',body:{decision:'rejected'}});await loadCandidates();},'secondary reject-action'));row.append(actions);}
+  if(c.state==='pending'){const actions=el('div',undefined,'controls');actions.append(button('Điền vào form để kiểm chứng',()=>reviewCandidate(c),'primary-action'),button('Từ chối đề xuất',async()=>{if(!await confirmAction('Từ chối đề xuất này? Lịch hiện tại không thay đổi.'))return;await api('/admin/monitor/candidates/'+c.id+'/decision',{method:'POST',body:{decision:'rejected'}});await loadCandidates();},'secondary reject-action'));row.append(actions);}
   else if(c.reviewed_at)row.append(el('p','Xử lý lúc '+timeText(c.reviewed_at),'hint'));
   return row;
  }
@@ -393,7 +415,7 @@ async function loadCandidates(){
 }
 async function loadAdminChanges(){
   const data=await api('/monitor');$('official-source').replaceChildren(...data.sources.map(s=>new Option(s.label,s.url)));
-  const status=$('admin-source-status');status.replaceChildren(el('h2','Trạng thái nguồn'));for(const source of data.sources){const row=el('div',undefined,'entry');row.append(sourceLink(source.url,source.label),el('p',source.last_error?'Kiểm tra thất bại: '+source.last_error:source.successful_at?'Đã kiểm tra '+timeText(source.successful_at):'Chờ kiểm tra lần đầu','hint'));status.append(row);}
+  const status=$('admin-source-status');status.replaceChildren(el('h2','Trạng thái nguồn · '+data.sources.length+' / 100'));for(const source of data.sources){const row=el('div',undefined,'entry');row.append(sourceLink(source.url,source.label),el('p',source.last_error?'Kiểm tra thất bại: '+source.last_error:source.successful_at?'Đã kiểm tra '+timeText(source.successful_at):'Chờ kiểm tra lần đầu','hint'));row.append(el('p',source.enabled?'Đang theo dõi':'Tạm dừng','hint'),button(source.enabled?'Tạm dừng':'Tiếp tục',async()=>{await api('/admin/monitor/source-action',{method:'POST',body:{url:source.url,action:source.enabled?'pause':'resume'}});await loadAdminChanges();}),button('Gỡ nguồn',async()=>{if(!await confirmAction('Gỡ nguồn khỏi danh sách theo dõi? Bằng chứng và lịch đã công bố vẫn được giữ.'))return;await api('/admin/monitor/source-action',{method:'POST',body:{url:source.url,action:'remove'}});await loadAdminChanges();}));status.append(row);}
   await loadCandidates();const b=$('admin-changes');b.replaceChildren();b.append(el('h3','Lịch sử thay đổi nguồn'));
   for(const c of data.changes){const n=el('div',undefined,'entry');n.append(el('strong',c.reviewed_at?'Đã kiểm duyệt':'Chờ kiểm duyệt'),el('p',c.summary,'hint'),sourceLink(c.url));
     if(!c.reviewed_at)n.append(button('Ghi nhận đã kiểm duyệt',async()=>{const note=prompt('Kết quả đối chiếu (nếu đổi ngày, cập nhật lịch ở trên trước):');if(!note?.trim())return;await api('/admin/monitor/'+c.id+'/review',{method:'POST',body:{note}});await loadAdminChanges();}));b.append(n);
@@ -409,7 +431,7 @@ const adminTabs={
 };
 let adminTab='overview';
 function selectAdminTab(tab,scroll=true){
- if(!adminTabs[tab])tab='overview';adminTab=tab;
+ if(!Object.hasOwn(adminTabs,tab))tab='overview';adminTab=tab;if(user?.role==='admin'){try{sessionStorage.setItem('hcmus:admin-tab:'+user.id,tab);}catch{}}
  for(const k of Object.keys(adminTabs))$('admin-view-'+k).hidden=k!==tab;
  for(const b of document.querySelectorAll('[data-admin-tab]')){b.classList.toggle('active',b.dataset.adminTab===tab);if(b.dataset.adminTab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  $('admin-heading').textContent=adminTabs[tab][0];$('admin-description').textContent=adminTabs[tab][1];$('admin-breadcrumb').textContent=adminTabs[tab][0].toLocaleUpperCase('vi');
@@ -426,7 +448,7 @@ async function loadOverview(){
  if(!stats.by_intent.length)chart.append(el('p','Chưa có dữ liệu câu hỏi.','empty-state'));
  for(const item of stats.by_intent){const row=el('div',undefined,'intent-row'),head=el('div',undefined,'intent-head'),track=el('div',undefined,'intent-track'),fill=el('div',undefined,'intent-fill');head.append(el('span',item.intent),el('strong',String(item.total)));fill.style.width=(100*item.total/Math.max(1,stats.total))+'%';track.append(fill);row.append(head,track);chart.append(row);}
 }
-async function loadAdmin(){if(user?.role!=='admin')return;$('admin-username').textContent=user.username;selectAdminTab(adminTab,false);await Promise.all([loadOverview(),loadQuestions(),loadUsers(),loadOfficialEvents(),loadAdminChanges()]);}
+async function loadAdmin(){if(user?.role!=='admin')return;$('admin-username').textContent=user.username;try{adminTab=sessionStorage.getItem('hcmus:admin-tab:'+user.id)||adminTab;}catch{}selectAdminTab(adminTab,false);await Promise.all([loadOverview(),loadQuestions(),loadUsers(),loadOfficialEvents(),loadAdminChanges()]);}
 $('source-form').onsubmit=e=>{e.preventDefault();safe(async()=>{await api('/admin/monitor/sources',{method:'POST',body:fields(e.target)});e.target.reset();await loadAdminChanges();flash('Đã thêm nguồn. Worker sẽ kiểm tra ở lượt tiếp theo.');});};
 $('refresh-admin').onclick=()=>safe(loadAdmin);
 safe(async()=>{await refreshUser();accountInitialized=true;await showPage();const params=new URLSearchParams(location.search),id=params.get('event');if(id&&location.hash==='#calendar')await openNoticeEvent(id);if(params.has('notices')&&location.hash==='#calendar')$('notices').scrollIntoView({behavior:'smooth'});});
@@ -436,7 +458,7 @@ async function refreshAccountAndNotices(){
  try{
   const current=(await api('/auth/me')).user;
   if((current?.id||null)!==(user?.id||null)){document.querySelector('main').hidden=true;location.reload();return;}
-  if(user){await refreshNotices();if(location.hash==='#calendar')await refreshProposals();}
+  if(user){await refreshNotices();if(location.hash==='#calendar'){await refreshProposals();renderCalendar();}if(location.hash==='#dashboard'&&adminTab==='users')await loadUsers();}
  }catch{}finally{backgroundBusy=false;}
 }
 setInterval(refreshAccountAndNotices,10000);

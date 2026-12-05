@@ -160,7 +160,7 @@ async function handleProduct(req,res,url) {
 
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url || '/',`http://localhost:${PORT}`);
-  if (url.pathname === '/api/config' && req.method === 'GET') return json(res,200,{mode:MODE,version:'1.1.0',release:'workspace-r2'});
+  if (url.pathname === '/api/config' && req.method === 'GET') return json(res,200,{mode:MODE,version:'1.1.1',release:'workspace-r3'});
   if (url.pathname === '/api/chat' && req.method === 'POST') return handleChat(req,res);
   if (url.pathname === '/api/conversation/reset' && req.method === 'POST') return handleConversationReset(req,res);
   if (url.pathname.startsWith('/api/product/')) return handleProduct(req,res,url);
