@@ -98,10 +98,10 @@ Dùng nhất quán hostname localhost:8080 để tránh nhầm cookie với 127.
 Kiểm tra version bằng trình duyệt hoặc Terminal (Windows dùng curl.exe thay curl):
 
 ```json
-{"mode":"api","version":"1.1.0","release":"workspace-r2"}
+{"mode":"api","version":"1.1.1","release":"workspace-r3"}
 ```
 
-Đây là giá trị tại baseline f6c299af; phiên bản tương lai có thể thay đổi. Nếu hiện 1.0.0 không có release, xem mục 8.
+Đây là giá trị của đợt sửa bug workspace-r3; phiên bản tương lai có thể thay đổi. Nếu hiện 1.0.0 không có release, xem mục 8.
 
 ## 4. Chạy AI với Ollama (tùy chọn)
 
@@ -251,7 +251,7 @@ git branch --show-current
 git log -1 --oneline
 docker ps --filter publish=8080
 docker compose ls
-docker compose -f compose.product.yml exec guide grep -n workspace-r2 /app/ui/server.mjs
+docker compose -f compose.product.yml exec guide grep -n workspace-r3 /app/ui/server.mjs
 ```
 
 Nếu đã pull đúng nhưng container cũ, dùng đúng overlay nếu có:

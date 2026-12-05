@@ -196,3 +196,68 @@ def test_push_rejects_ssrf_and_queue_delivery(env,monkeypatch):
     assert len(sent)==1 and json.loads(sent[0]["data"])["title"]=="HCMUS Guide"
     with db() as d:assert d.execute("SELECT state FROM deliveries").fetchone()[0]=="sent"
     assert call(s,"/push/unsubscribe",{"endpoint":payload["endpoint"]}).status_code==200
+
+def test_report_admin_lock_expiry_and_manual_revocation(env):
+    a=client();s=client();admin(a);register(s,env);login(s)
+    uid=s.get("/product/auth/me").json()["user"]["id"]
+    for n in range(4):assert login(s,pw="Wrong7!").status_code==(423 if n==3 else 401)
+    row=lambda:next(x for x in a.get("/product/admin/users").json()["items"] if x["id"]==uid)
+    assert row()["locked"] and row()["failed"]==4
+    with db(True) as d:d.execute("UPDATE users SET locked_until=? WHERE id=?",(time.time()-1,uid))
+    assert not row()["locked"] and row()["failed"]==0
+    assert login(s).status_code==200
+    assert call(s,f"/admin/users/{uid}/lock",{}).status_code==403
+    assert call(a,f"/admin/users/{uid}/lock",{}).status_code==200
+    assert s.get("/product/auth/me").json()["user"] is None
+    assert row()["locked"] and login(s).status_code==423
+    aid=a.get("/product/auth/me").json()["user"]["id"]
+    assert call(a,f"/admin/users/{aid}/lock",{}).status_code==404
+    assert call(a,f"/admin/users/{uid}/unlock",{}).status_code==200
+    assert login(s).status_code==200
+
+def test_report_personal_archive_preserves_notice(env):
+    s=client();register(s,env);login(s)
+    assert call(s,"/calendar/personal",{"title":"<img src=x>","start":date(5),"end":date(6)}).status_code==400
+    assert call(s,"/calendar/personal",{"title":"x"*161,"start":date(5),"end":date(6)}).status_code==422
+    i=event(s,days=10)
+    assert call(s,"/calendar/reminders",{"event_id":i,"before_start":[7]}).status_code==200
+    with db() as d:due=d.execute("SELECT starts FROM events WHERE id=?",(i,)).fetchone()[0]-7*86400
+    queue_reminders(due+1)
+    assert s.delete("/product/calendar/personal/"+i).status_code==200
+    assert all(e["id"]!=i for e in get_events(s))
+    notices=s.get("/product/calendar/notices").json()["items"]
+    assert len(notices)==1 and notices[0]["event_archived"]==1
+    assert call(s,"/calendar/reminders",{"event_id":i,"before_start":[0]}).status_code==404
+
+def test_report_source_controls_and_official_archive(env):
+    a=client();s=client();admin(a);register(s,env);login(s)
+    url="https://tuyensinh.hcmus.edu.vn/test-source/"
+    assert call(a,"/admin/monitor/sources",{"url":url,"label":"TEST source"}).status_code==200
+    assert call(s,"/admin/monitor/source-action",{"url":url,"action":"pause"}).status_code==403
+    assert call(a,"/admin/monitor/source-action",{"url":url,"action":"pause"}).status_code==200
+    assert next(x for x in a.get("/product/monitor").json()["sources"] if x["url"]==url)["enabled"]==0
+    save_snapshot(url,"TEST paused source should not create a snapshot")
+    with db() as d:assert not d.execute("SELECT 1 FROM snapshots WHERE url=?",(url,)).fetchone()
+    assert call(a,"/admin/monitor/source-action",{"url":url,"action":"resume"}).status_code==200
+    assert call(a,"/admin/monitor/source-action",{"url":url,"action":"remove"}).status_code==200
+    assert all(x["url"]!=url for x in a.get("/product/monitor").json()["sources"])
+    assert call(a,"/admin/monitor/sources",{"url":url,"label":"TEST re-added"}).status_code==200
+    assert any(x["url"]==url and x["enabled"] for x in a.get("/product/monitor").json()["sources"])
+    ident="official-2026-1a-application"
+    assert s.delete("/product/admin/calendar/"+ident).status_code==403
+    assert a.delete("/product/admin/calendar/"+ident).status_code==200
+    assert all(e["id"]!=ident for e in get_events(s))
+    assert any(n["event_id"]==ident and n["event_archived"] for n in s.get("/product/calendar/notices").json()["items"])
+
+def test_report_question_search_and_push_status(env):
+    a=client();s=client();admin(a);register(s,env);login(s)
+    uid=s.get("/product/auth/me").json()["user"]["id"]
+    endpoint="https://fcm.googleapis.com/fcm/send/test"
+    with db(True) as d:
+        d.execute("INSERT INTO question_logs(user_id,question,intent,status,latency_ms,created_at) VALUES (?,?,?,?,?,?)",(uid,"Ngành ĐỊA CHẤT","admission_lookup","answered",2,time.time()))
+        d.execute("INSERT INTO push_subscriptions(user_id,endpoint,subscription) VALUES (?,?,?)",(uid,endpoint,"{}"))
+    q=a.get("/product/admin/questions",params={"q":"địa chất"}).json()
+    assert q["total"]==1 and q["items"][0]["question"]=="Ngành ĐỊA CHẤT" and q["by_intent"][0]["total"]==1
+    assert s.get("/product/admin/questions",params={"q":"địa chất"}).status_code==403
+    assert call(s,"/push/status",{"endpoint":endpoint}).json()["enabled"]
+    assert not call(a,"/push/status",{"endpoint":endpoint}).json()["enabled"]

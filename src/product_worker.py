@@ -59,7 +59,7 @@ def discover_sources(c,content):
         count+=c.execute("INSERT OR IGNORE INTO monitor_sources(url,label) VALUES (?,?)",(url,label)).rowcount
 def poll_sources():
     now=time.time();interval=max(3600,int(os.getenv("MONITOR_INTERVAL_HOURS","24"))*3600)
-    with db() as c:due=c.execute("SELECT url FROM monitor_sources WHERE enabled=1 AND removed=0 AND (checked_at IS NULL OR checked_at<=?)",(now-interval,)).fetchall()
+    with db() as c:due=c.execute("SELECT url FROM monitor_sources WHERE enabled=1 AND removed=0 AND (checked_at IS NULL OR checked_at<=?) ORDER BY COALESCE(checked_at,0),url LIMIT 3",(now-interval,)).fetchall()
     for row in due:
         url=row["url"]
         try:save_snapshot(url,fetch_source(url))
