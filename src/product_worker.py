@@ -22,7 +22,7 @@ def normalized_page(raw):
 def fetch_source(url):
     if not source_allowed(url):raise ValueError("Not allowlisted")
     with db() as c:
-        if not c.execute("SELECT 1 FROM monitor_sources WHERE url=?",(url,)).fetchone():raise ValueError("Not registered")
+        if not c.execute("SELECT 1 FROM monitor_sources WHERE url=? AND enabled=1 AND removed=0",(url,)).fetchone():raise ValueError("Not registered")
     with httpx.Client(timeout=15,follow_redirects=False,headers={"User-Agent":"HCMUSGuideStudentProject/1.0 (periodic public admissions monitoring)"}) as client:
         with client.stream("GET",url) as response:
             response.raise_for_status()
@@ -36,6 +36,7 @@ def save_snapshot(url,content,now=None):
     now=time.time() if now is None else now
     digest=hashlib.sha256(content.encode()).hexdigest()
     with db(True) as c:
+        if not c.execute("SELECT 1 FROM monitor_sources WHERE url=? AND enabled=1 AND removed=0",(url,)).fetchone():return
         last=c.execute("SELECT id,digest,content FROM snapshots WHERE url=? ORDER BY id DESC LIMIT 1",(url,)).fetchone()
         if not last or last["digest"]!=digest:
             ident=c.execute("INSERT INTO snapshots(url,digest,content,fetched_at) VALUES (?,?,?,?)",(url,digest,content,now)).lastrowid
@@ -58,7 +59,7 @@ def discover_sources(c,content):
         count+=c.execute("INSERT OR IGNORE INTO monitor_sources(url,label) VALUES (?,?)",(url,label)).rowcount
 def poll_sources():
     now=time.time();interval=max(3600,int(os.getenv("MONITOR_INTERVAL_HOURS","24"))*3600)
-    with db() as c:due=c.execute("SELECT url FROM monitor_sources WHERE checked_at IS NULL OR checked_at<=?",(now-interval,)).fetchall()
+    with db() as c:due=c.execute("SELECT url FROM monitor_sources WHERE enabled=1 AND removed=0 AND (checked_at IS NULL OR checked_at<=?)",(now-interval,)).fetchall()
     for row in due:
         url=row["url"]
         try:save_snapshot(url,fetch_source(url))
@@ -74,6 +75,7 @@ def queue_reminders(now=None):
           COALESCE(p.year,e.year) AS year,COALESCE(p.method,e.method) AS method,e.revision AS official_revision
           FROM reminders r JOIN events e ON e.id=r.event_id
           LEFT JOIN personal_event_plans p ON p.user_id=r.user_id AND p.event_id=r.event_id
+          WHERE e.archived=0
         ) SELECT * FROM schedules
           WHERE (CASE edge WHEN 'start' THEN starts ELSE ends END)-days_before*86400 <= ?
           AND (CASE edge WHEN 'start' THEN starts ELSE ends END)-days_before*86400 >= created_at

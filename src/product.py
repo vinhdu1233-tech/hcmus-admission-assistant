@@ -35,7 +35,7 @@ def bounds(start,end):
     if b<a:error(400,"Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.")
     return a,b
 def event_access(c,ident,uid):
-    e=c.execute("SELECT * FROM events WHERE id=? AND (user_id IS NULL OR user_id=?)",(ident,uid)).fetchone()
+    e=c.execute("SELECT * FROM events WHERE id=? AND archived=0 AND (user_id IS NULL OR user_id=?)",(ident,uid)).fetchone()
     if not e:error(404,"Không tìm thấy sự kiện.")
     return e
 def cancel_event_pending(c,event):
@@ -90,15 +90,16 @@ def admin_overview(request:Request):
             "locked":c.execute("SELECT COUNT(*) FROM users WHERE hard_locked=1 OR locked_until>?",(time.time(),)).fetchone()[0],
             "questions":c.execute("SELECT COUNT(*) FROM question_logs WHERE created_at>=?",(time.time()-30*86400,)).fetchone()[0],
             "pending":c.execute("SELECT COUNT(*) FROM deadline_candidates WHERE state='pending'").fetchone()[0],
-            "sources":c.execute("SELECT COUNT(*) FROM monitor_sources").fetchone()[0],
-            "official":c.execute("SELECT COUNT(*) FROM events WHERE user_id IS NULL").fetchone()[0],
+            "sources":c.execute("SELECT COUNT(*) FROM monitor_sources WHERE removed=0").fetchone()[0],
+            "official":c.execute("SELECT COUNT(*) FROM events WHERE user_id IS NULL AND archived=0").fetchone()[0],
         }
 @router.get("/admin/questions")
-def admin_questions(request:Request,start:str|None=None,end:str|None=None,sort:Literal["newest","oldest"]="newest",limit:int=Query(50,ge=1,le=200),offset:int=Query(0,ge=0)):
+def admin_questions(request:Request,start:str|None=None,end:str|None=None,sort:Literal["newest","oldest"]="newest",limit:int=Query(50,ge=1,le=200),offset:int=Query(0,ge=0),q:str=Query("",max_length=200)):
     require_admin(request)
     args=[time.time()-30*86400];clauses=["q.created_at>=?"]
     if start:clauses.append("q.created_at>=?");args.append(parse_date(start))
     if end:clauses.append("q.created_at<?");args.append(parse_date(end))
+    if q.strip():clauses.append("instr(lower(q.question),lower(?))>0");args.append(q.strip())
     where=" AND ".join(clauses);order="DESC" if sort=="newest" else "ASC"
     with db() as c:
         count=c.execute("SELECT COUNT(*) FROM question_logs q WHERE "+where,args).fetchone()[0]
@@ -110,8 +111,16 @@ def admin_questions(request:Request,start:str|None=None,end:str|None=None,sort:L
 @router.get("/admin/users")
 def admin_users(request:Request):
     require_admin(request)
-    with db() as c:rows=c.execute("SELECT id,username,role,failed,lock_round,locked_until,hard_locked FROM users ORDER BY username LIMIT 200").fetchall()
-    return {"items":[dict(r) for r in rows]}
+    with db() as c:rows=c.execute("SELECT id,username,email,role,failed,lock_round,locked_until,hard_locked FROM users ORDER BY username").fetchall()
+    now=time.time()
+    return {"items":[{**dict(r),"locked":bool(r["hard_locked"] or r["locked_until"]>now),"failed":4 if (r["hard_locked"] or r["locked_until"]>now) and r["lock_round"] else (0 if r["locked_until"] and r["locked_until"]<=now else r["failed"])} for r in rows]}
+@router.post("/admin/users/{uid}/lock")
+def admin_lock(uid:int,request:Request):
+    require_admin(request)
+    with db(True) as c:
+        if not c.execute("UPDATE users SET hard_locked=1,locked_until=0 WHERE id=? AND role='student'",(uid,)).rowcount:error(404,"Chỉ có thể khóa tài khoản Student.")
+        c.execute("DELETE FROM sessions WHERE user_id=?",(uid,))
+    return {"ok":True}
 @router.post("/admin/users/{uid}/unlock")
 def admin_unlock(uid:int,request:Request):
     require_admin(request);unlock_account(uid);return {"ok":True}
@@ -129,25 +138,28 @@ class OfficialEvent(EventBody):
 def calendar(request:Request,year:int=Query(2026,ge=2025,le=2100),method:Literal["all","1a","1b","2"]="all"):
     user=user_for(request);uid=user["id"] if user else -1
     with db() as c:
-        rows=c.execute("""SELECT * FROM events WHERE (user_id IS NULL AND year=? AND (?='all' OR method=?))
-           OR user_id=? ORDER BY starts""",(year,method,method,uid)).fetchall()
+        rows=c.execute("""SELECT * FROM events WHERE archived=0 AND ((user_id IS NULL AND year=? AND (?='all' OR method=?))
+           OR user_id=?) ORDER BY starts""",(year,method,method,uid)).fetchall()
         reminders=c.execute("SELECT * FROM reminders WHERE user_id=?",(uid,)).fetchall()
         follows=c.execute("SELECT method FROM method_follows WHERE user_id=?",(uid,)).fetchall()
         plans=c.execute("""SELECT p.*,e.revision AS official_revision,e.starts AS official_starts,e.ends AS official_ends
-          FROM personal_event_plans p JOIN events e ON e.id=p.event_id WHERE p.user_id=? ORDER BY p.starts""",(uid,)).fetchall()
+          FROM personal_event_plans p JOIN events e ON e.id=p.event_id WHERE p.user_id=? AND e.archived=0 ORDER BY p.starts""",(uid,)).fetchall()
     return {"events":[dict(r) for r in rows],"reminders":[dict(r) for r in reminders],"follows":[r[0] for r in follows],"plans":[dict(r) for r in plans]}
+def validate_personal(body,start,end):
+    if start<=time.time() or end<=time.time():error(400,"Không thể lưu sự kiện cá nhân có thời gian đã qua.")
+    if not body.title.strip() or re.search(r"[<>\x00-\x1f\x7f]",body.title):error(400,"Tiêu đề phải là văn bản thuần, không chứa thẻ HTML hoặc ký tự điều khiển.")
 @router.post("/calendar/personal")
 def add_personal(body:EventBody,request:Request):
     user=require_user(request);start,end=bounds(body.start,body.end);ident=str(uuid.uuid4())
-    if not body.title.strip():error(400,"Tên sự kiện không được trống.")
+    validate_personal(body,start,end)
     with db(True) as c:c.execute("INSERT INTO events(id,user_id,title,starts,ends,note) VALUES (?,?,?,?,?,?)",(ident,user["id"],body.title.strip(),start,end,body.note))
     return {"id":ident}
 @router.put("/calendar/personal/{ident}")
 def edit_personal(ident:str,body:EventBody,request:Request):
     user=require_user(request);start,end=bounds(body.start,body.end)
-    if not body.title.strip():error(400,"Tên sự kiện không được trống.")
+    validate_personal(body,start,end)
     with db(True) as c:
-        n=c.execute("UPDATE events SET title=?,starts=?,ends=?,note=?,revision=revision+1 WHERE id=? AND user_id=?",(body.title.strip(),start,end,body.note,ident,user["id"])).rowcount
+        n=c.execute("UPDATE events SET title=?,starts=?,ends=?,note=?,revision=revision+1 WHERE id=? AND user_id=? AND archived=0",(body.title.strip(),start,end,body.note,ident,user["id"])).rowcount
         if not n:error(404,"Không tìm thấy sự kiện cá nhân.")
         cancel_event_pending(c,ident)
     return {"ok":True}
@@ -155,7 +167,24 @@ def edit_personal(ident:str,body:EventBody,request:Request):
 def delete_personal(ident:str,request:Request):
     user=require_user(request)
     with db(True) as c:
-        if not c.execute("DELETE FROM events WHERE id=? AND user_id=?",(ident,user["id"])).rowcount:error(404,"Không tìm thấy sự kiện cá nhân.")
+        if not c.execute("UPDATE events SET archived=1 WHERE id=? AND user_id=? AND archived=0",(ident,user["id"])).rowcount:error(404,"Không tìm thấy sự kiện cá nhân.")
+        cancel_event_pending(c,ident)
+        c.execute("DELETE FROM reminders WHERE event_id=?",(ident,))
+    return {"ok":True}
+@router.delete("/admin/calendar/{ident}")
+def remove_official(ident:str,request:Request):
+    require_admin(request)
+    with db(True) as c:
+        if not c.execute("UPDATE events SET archived=1 WHERE id=? AND user_id IS NULL AND archived=0",(ident,)).rowcount:error(404,"Không tìm thấy mốc chính thức.")
+        c.execute("UPDATE deliveries SET state='cancelled' WHERE state='pending' AND notice_id IN (SELECT id FROM notices WHERE event_id=?)",(ident,))
+        c.execute("DELETE FROM reminders WHERE event_id=?",(ident,))
+        now=time.time()
+        for row in c.execute("SELECT id FROM calendar_update_proposals WHERE event_id=? AND state IN ('pending','deferred')",(ident,)).fetchall():
+            c.execute("UPDATE calendar_update_proposals SET state='superseded',decided_at=? WHERE id=?",(now,row["id"]))
+            c.execute("INSERT INTO proposal_decisions(proposal_id,decision,created_at) VALUES (?,'superseded',?)",(row["id"],now))
+        e=c.execute("SELECT * FROM events WHERE id=?",(ident,)).fetchone()
+        for row in c.execute("SELECT id FROM users WHERE role='student'").fetchall():
+            notice(c,row[0],ident,"announcement",f"removed:{ident}:{row[0]}","Mốc tuyển sinh đã được gỡ bỏ: "+e["title"],push=False)
     return {"ok":True}
 @router.post("/admin/calendar")
 def upsert_official(body:OfficialEvent,request:Request):
@@ -174,7 +203,7 @@ def save_official(body:OfficialEvent, candidate_id=None, reviewer=None):
             if candidate["url"]!=body.source_url:error(400,"Nguồn phải khớp đề xuất.")
         if not c.execute("SELECT 1 FROM monitor_sources WHERE url=?",(body.source_url,)).fetchone():error(400,"Chọn nguồn trong danh sách theo dõi.")
         if body.id:
-            old=c.execute("SELECT * FROM events WHERE id=? AND user_id IS NULL",(body.id,)).fetchone()
+            old=c.execute("SELECT * FROM events WHERE id=? AND user_id IS NULL AND archived=0",(body.id,)).fetchone()
             if not old:error(404,"Không tìm thấy sự kiện chính thức.")
             ident=body.id
             changed=old["starts"]!=start or old["ends"]!=end or old["method"]!=body.method or old["year"]!=body.year
@@ -275,6 +304,10 @@ def subscribe(body:PushSub,request:Request):
     return {"ok":True}
 class Endpoint(BaseModel):
     endpoint:StrictStr=Field(max_length=2048)
+@router.post("/push/status")
+def subscription_status(body:Endpoint,request:Request):
+    uid=require_user(request)["id"]
+    with db() as c:return {"enabled":bool(c.execute("SELECT 1 FROM push_subscriptions WHERE user_id=? AND endpoint=? AND enabled=1",(uid,body.endpoint)).fetchone())}
 @router.post("/push/unsubscribe")
 def unsubscribe(body:Endpoint,request:Request):
     user=require_user(request)
@@ -284,7 +317,7 @@ def unsubscribe(body:Endpoint,request:Request):
 def notices(request:Request):
     user=require_user(request)
     with db() as c:
-        rows=c.execute("""SELECT n.id,n.event_id,n.kind,n.title,n.created_at,r.read_at FROM notices n
+        rows=c.execute("""SELECT n.id,n.event_id,n.kind,n.title,n.created_at,r.read_at,e.archived AS event_archived FROM notices n JOIN events e ON e.id=n.event_id
         LEFT JOIN notice_reads r ON r.notice_id=n.id AND r.user_id=n.user_id WHERE n.user_id=? ORDER BY n.id DESC LIMIT 50""",(user["id"],)).fetchall()
         unread=c.execute("""SELECT COUNT(*) FROM notices n WHERE n.user_id=? AND NOT EXISTS
         (SELECT 1 FROM notice_reads r WHERE r.user_id=n.user_id AND r.notice_id=n.id)""",(user["id"],)).fetchone()[0]
@@ -400,14 +433,24 @@ def add_monitor_source(body:MonitorSource,request:Request):
     require_admin(request)
     if not source_allowed(body.url):error(400,"Chỉ chấp nhận HTTPS trên cổng tuyển sinh HCMUS.")
     with db(True) as c:
-        if c.execute("SELECT COUNT(*) FROM monitor_sources").fetchone()[0]>=30 and not c.execute("SELECT 1 FROM monitor_sources WHERE url=?",(body.url,)).fetchone():
+        if c.execute("SELECT COUNT(*) FROM monitor_sources WHERE removed=0").fetchone()[0]>=100 and not c.execute("SELECT 1 FROM monitor_sources WHERE url=? AND removed=0",(body.url,)).fetchone():
             error(400,"Đã đạt giới hạn nguồn theo dõi của prototype.")
-        c.execute("INSERT OR IGNORE INTO monitor_sources(url,label) VALUES (?,?)",(body.url,body.label.strip()))
+        if not body.label.strip():error(400,"Tên nguồn không được trống.")
+        c.execute("INSERT INTO monitor_sources(url,label) VALUES (?,?) ON CONFLICT(url) DO UPDATE SET label=excluded.label,enabled=1,removed=0,checked_at=NULL",(body.url,body.label.strip()))
+    return {"ok":True}
+class SourceAction(BaseModel):
+    url:StrictStr=Field(max_length=500)
+    action:Literal["pause","resume","remove"]
+@router.post("/admin/monitor/source-action")
+def source_action(body:SourceAction,request:Request):
+    require_admin(request)
+    with db(True) as c:
+        if not c.execute("UPDATE monitor_sources SET enabled=?,removed=?,checked_at=CASE WHEN ? THEN NULL ELSE checked_at END WHERE url=? AND removed=0",(int(body.action=="resume"),int(body.action=="remove"),int(body.action=="resume"),body.url)).rowcount:error(404,"Không tìm thấy nguồn.")
     return {"ok":True}
 @router.get("/monitor")
 def monitor():
     with db() as c:
-        sources=c.execute("SELECT url,label,checked_at,successful_at,last_error FROM monitor_sources ORDER BY label").fetchall()
+        sources=c.execute("SELECT url,label,checked_at,successful_at,last_error,enabled FROM monitor_sources WHERE removed=0 ORDER BY label,url").fetchall()
         changes=c.execute("SELECT id,url,summary,detected_at,reviewed_at,review_note FROM changes ORDER BY id DESC LIMIT 30").fetchall()
     return {"sources":[dict(r) for r in sources],"changes":[dict(r) for r in changes]}
 class Review(BaseModel):

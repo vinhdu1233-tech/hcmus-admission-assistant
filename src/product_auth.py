@@ -177,14 +177,14 @@ def login(body:Login,response:Response):
                 token=new_session(c,u["id"])
                 public={k:u[k] for k in ("id","username","email","role")}
             else:
-                count=u["failed"]+1
+                count=(0 if u["locked_until"] and u["locked_until"]<=now else u["failed"])+1
                 if count>=4:
                     hard=int(u["lock_round"]>=1)
-                    c.execute("UPDATE users SET failed=0,lock_round=1,locked_until=?,hard_locked=? WHERE id=?",(0 if hard else now+LOCK_SECONDS,hard,u["id"]))
+                    c.execute("UPDATE users SET failed=4,lock_round=1,locked_until=?,hard_locked=? WHERE id=?",(0 if hard else now+LOCK_SECONDS,hard,u["id"]))
                     c.execute("DELETE FROM sessions WHERE user_id=?",(u["id"],))
                     outcome=423
                     detail="Tài khoản bị khóa. Liên hệ Admin để mở khóa." if hard else "Sai 4 lần. Tài khoản bị khóa 15 phút."
-                else:c.execute("UPDATE users SET failed=? WHERE id=?",(count,u["id"]))
+                else:c.execute("UPDATE users SET failed=?,locked_until=0 WHERE id=?",(count,u["id"]))
     if not token:error(outcome,detail)
     response.set_cookie(COOKIE,token,max_age=SESSION_TTL,httponly=True,secure=cookie_secure(),samesite="strict",path="/")
     return {"user":public}

@@ -156,6 +156,11 @@ def initialize():
             try:
                 c.execute("PRAGMA journal_mode=WAL")
                 c.executescript(SCHEMA)
+                c.execute('BEGIN IMMEDIATE')
+                for table, column in [('events','archived'),('monitor_sources','enabled'),('monitor_sources','removed')]:
+                    if column not in {r['name'] for r in c.execute(f'PRAGMA table_info({table})')}:
+                        default = 1 if column == 'enabled' else 0
+                        c.execute(f'ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT {default}')
                 from src.product_seed import seed
                 seed(c)
                 c.commit()
