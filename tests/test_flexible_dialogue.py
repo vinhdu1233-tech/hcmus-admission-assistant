@@ -144,7 +144,8 @@ def test_local_llm_parser_mocks_novel_natural_interest(monkeypatch):
                 "action": "interest", "focus": "untrusted other words", "indices": [],
             })}).encode()
     monkeypatch.setenv("AI_PROVIDER", "ollama")
-    monkeypatch.setattr(request, "urlopen", lambda req,timeout: FakeResponse())
+    monkeypatch.delenv("OLLAMA_BASE_URL",raising=False)
+    monkeypatch.setattr(request, "build_opener", lambda *args: type("MockOpener", (), {"open": staticmethod(lambda req,timeout: FakeResponse())})())
     decision=dialogue.decide_ollama("mình thiên về nghiên cứu các phản ứng",
                                    question="em thích hóa học", year=2026,
                                    followup_prompt="Bạn thích gì?",

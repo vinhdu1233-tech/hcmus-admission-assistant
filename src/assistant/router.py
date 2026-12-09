@@ -7,6 +7,7 @@ from src.database.db import search_majors, all_majors, get_methods, count_majors
 from src.assistant.retrieval import retrieve_majors
 from src.assistant.ai import explain_with_ai
 from src.assistant.admission_query import combinations, count_request, query_operation, normalize_aliases, has
+from src.assistant.local_nlu import semantic_intent
 
 PORTAL = 'https://tuyensinh.hcmus.edu.vn/'
 PUBLISHED_2026_PROGRAM_COUNT = 39
@@ -74,6 +75,7 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         return response('Mình không thể cung cấp API key, mật khẩu hay dữ liệu riêng tư.', 'unknown')
     if intent=='unknown' and clean.strip(' !?.') in ('xin chao','chao','chao ban','hello','hi','ban la ai','ban co the giup gi cho toi','cam on','cam on ban','tam biet'):
         return response('Chào bạn! Mình là HCMUS Guide, hỗ trợ tra cứu tuyển sinh, khám phá ngành và lập kế hoạch. Bạn muốn tìm hiểu điều gì?' if not any(x in clean for x in ('cam on','tam biet')) else 'Rất vui được hỗ trợ bạn. Chúc bạn chuẩn bị tuyển sinh thật tốt!',intent)
+    if intent=='unknown':intent=semantic_intent(message)
     if intent=='unsupported_fact':
         return response('Mình chưa có dữ liệu được xác minh cho thông tin cụ thể này. Bạn có thể đối chiếu thông báo chính thức của HCMUS tại '+PORTAL,intent,'insufficient_evidence')
     if intent=='planning':

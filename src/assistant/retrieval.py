@@ -13,6 +13,7 @@ import unicodedata
 from collections import Counter
 
 from src.database.db import all_majors
+from src.assistant.local_nlu import semantic_rank
 
 STOPWORDS = frozenset("""
 em toi minh ban hay cho la va voi cua trong neu muon thich nhieu hoc hoc sinh
@@ -97,7 +98,9 @@ def retrieve_majors(question: str, year: int, limit: int = 5) -> list[dict]:
         for row in rows
     ]
     meaningful_terms = {term for term in terms if len(term) >= 3 or term == "ai"}
-    if not meaningful_terms or not any(meaningful_terms & anchor for anchor in anchors):
+    lexical_grounded=bool(meaningful_terms and any(meaningful_terms & anchor for anchor in anchors))
+    semantic=semantic_rank(question,rows)
+    if not lexical_grounded and not semantic:
         return []
 
     documents = []
@@ -135,4 +138,14 @@ def retrieve_majors(question: str, year: int, limit: int = 5) -> list[dict]:
             ranked.append(item)
 
     ranked.sort(key=lambda item: (-item["retrieval_score"], item["name"], item["code"]))
+    if semantic:
+        # Reciprocal rank fusion: compare ranks, not unrelated raw score scales.
+        lex={x["code"]:i+1 for i,x in enumerate(ranked[:10])} if lexical_grounded else {}
+        sem={code:i+1 for i,(code,_) in enumerate(semantic)}
+        scores={code:(1/(60+lex[code]) if code in lex else 0)+(1/(60+sem[code]) if code in sem else 0) for code in set(lex)|set(sem)}
+        lookup={r["code"]:r for r in rows}
+        ranked=[]
+        for code in sorted(scores,key=lambda k:(-scores[k],k)):
+            item=dict(lookup[code]);item["tags"]=json.loads(item["tags_json"]);item["retrieval_score"]=round(scores[code],6)
+            ranked.append(item)
     return ranked[:max(1, min(int(limit), 10))]

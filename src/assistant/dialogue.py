@@ -14,6 +14,7 @@ from urllib import error, request
 
 from src.assistant.retrieval import retrieve_majors
 from src.database.db import all_majors
+from src.assistant.ai import ollama_generate_url
 
 
 def fold(s: str) -> str:
@@ -118,13 +119,17 @@ def decide_ollama(message: str, *, question: str, year: int | None,
         "format": schema, "stream": False, "think": False,
         "options": {"temperature": 0, "num_predict": 100},
     }
+    url=ollama_generate_url()
+    if not url:return Decision()
     req = request.Request(
-        "http://127.0.0.1:11434/api/generate",
+        url,
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST",
     )
     try:
-        with request.urlopen(req, timeout=18) as response:
+        class NoRedirect(request.HTTPRedirectHandler):
+            def redirect_request(self,*args,**kwargs):return None
+        with request.build_opener(request.ProxyHandler({}),NoRedirect()).open(req, timeout=10) as response:
             raw = response.read(16385)
             if len(raw) > 16384:
                 return Decision()

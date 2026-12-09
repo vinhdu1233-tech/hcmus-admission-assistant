@@ -235,7 +235,7 @@ def _explain_ollama(question: str, candidates: list[dict]) -> dict[str, str] | N
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
         opener = request.build_opener(request.ProxyHandler({}), NoRedirect())
-        with opener.open(req, timeout=100) as response:
+        with opener.open(req, timeout=70) as response:
             if response.status != 200:
                 return None
             # Restrict parsing to 64 KiB, with explicit cap for malformed output.

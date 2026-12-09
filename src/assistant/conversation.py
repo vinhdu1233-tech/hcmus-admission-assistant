@@ -279,7 +279,7 @@ class ConversationManager:
         codes = tuple(result.pop("_recommended_codes", ()))
         names = tuple(result.pop("_recommended_names", ()))
         prompt = result.pop("_followup_prompt", "")
-        detected = detect_intent(original)
+        detected = result.get('intent',detect_intent(original))
         resolved_year, year_problem = extract_year(original, effective_year)
         if year_problem:
             return result

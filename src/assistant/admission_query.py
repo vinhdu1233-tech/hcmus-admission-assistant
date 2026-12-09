@@ -88,7 +88,7 @@ def query_operation(message,rows,known_combinations):
     if explicit and not names:
         return out('Chưa tìm thấy mã ngành hoặc chương trình được xác minh theo tên bạn hỏi. Bạn kiểm tra tên/mã xét tuyển hoặc chọn chương trình cụ thể nhé.','insufficient_evidence')
     if not names and has(s,'to hop') and not combos:
-        return out('Bạn muốn tra tổ hợp nào hoặc tổ hợp của ngành nào? Ví dụ A01 hoặc mã ngành 7420101.','clarification_needed')
+        return out('Bạn muốn tra tổ hợp nào hoặc tổ hợp của ngành nào? Ví dụ A01, hoặc nhập tên/mã ngành bạn muốn hỏi.','clarification_needed')
     if not names:
         # A named but unsupported major must not turn into a generic list.
         if re.search(r'\b(?:nganh|ma nganh)\s+(?:an toan thong tin|ke toan|marketing|luat|y khoa|quan tri kinh doanh)\b',s) or any(has(s,t) for t in ('ma nganh cua','ma xet tuyen cua','nganh nay','nganh do')):
