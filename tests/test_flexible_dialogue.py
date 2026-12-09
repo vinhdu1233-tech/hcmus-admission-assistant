@@ -86,9 +86,8 @@ def test_tuition_followup_does_not_invent_numbers():
         ask(client, sid, "Em thích Python và toán, nên chọn ngành nào năm 2026?")
         response = ask(client, sid, "còn học phí?")
     assert response["intent"] == "tuition_lookup"
-    assert response["status"] == "insufficient_evidence"
-    assert response["sources"] == []
-    assert "chưa có dữ liệu" in response["answer"].lower()
+    assert response["status"] == "answered"
+    assert any(s["url"]=="https://tuyensinh.hcmus.edu.vn/hoc-phi/" for s in response["sources"])
 
 
 def test_explicit_admission_question_is_not_forced_into_interest():
@@ -144,7 +143,8 @@ def test_local_llm_parser_mocks_novel_natural_interest(monkeypatch):
                 "action": "interest", "focus": "untrusted other words", "indices": [],
             })}).encode()
     monkeypatch.setenv("AI_PROVIDER", "ollama")
-    monkeypatch.setattr(request, "urlopen", lambda req,timeout: FakeResponse())
+    monkeypatch.delenv("OLLAMA_BASE_URL",raising=False)
+    monkeypatch.setattr(request, "build_opener", lambda *args: type("MockOpener", (), {"open": staticmethod(lambda req,timeout: FakeResponse())})())
     decision=dialogue.decide_ollama("mình thiên về nghiên cứu các phản ứng",
                                    question="em thích hóa học", year=2026,
                                    followup_prompt="Bạn thích gì?",

@@ -1,0 +1,30 @@
+name: AI upgrade before-after
+on:
+  push:
+    branches: ['feat/week1-auth-calendar-monitoring']
+    paths: ['src/assistant/**','scripts/ai_upgrade_benchmark.py','tests/test_ai_upgrade.py','.github/workflows/ai-upgrade-benchmark.yml']
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-backend-dev.txt
+      - name: Measure frozen pre-AI revision
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/baseline" 3afc1fb64b92a3799f89a8f2833f30e120534124
+          python scripts/ai_upgrade_benchmark.py --repo "$RUNNER_TEMP/baseline" --output ai-evidence/before.json
+      - name: Measure candidate using same cases
+        run: python scripts/ai_upgrade_benchmark.py --output ai-evidence/after.json --gate 100
+      - name: Upload reproducible results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-f1-before-after
+          path: ai-evidence/
