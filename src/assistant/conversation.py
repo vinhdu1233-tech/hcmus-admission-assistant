@@ -15,6 +15,8 @@ from typing import Callable
 
 from src.assistant.router import detect_intent, extract_year, route
 from src.assistant.retrieval import retrieve_majors
+from src.assistant.admission_query import resolve_programs, combinations, has, normalize_aliases
+from src.database.db import all_majors
 from src.assistant.dialogue import (Decision, contextual_major_search, decide_rules,
                                     decide_ollama, program_response)
 
@@ -114,6 +116,7 @@ class Context:
     last_codes: tuple[str, ...] = ()
     last_names: tuple[str, ...] = ()
     followup_prompt: str = ""
+    lookup_codes: tuple[str, ...] = ()
     updated_at: float = 0.0
 
 
@@ -168,12 +171,26 @@ class ConversationManager:
         chosen_context: list[dict] | None = None
         selected_focus: str | None = None
         interest_seed = previous.interest_seed
+        # Preserve named lookup targets for factual follow-ups, not unrelated fresh questions.
+        simple_query=normalize_aliases(message)
+        referring=any(has(simple_query,t) for t in ('nganh nay','nganh do','cua no','cua nganh','ma nganh','ma xet tuyen','xet to hop nao','to hop xet tuyen','xet khoi','co xet','co nhan','hoc gi','chi tieu'))
+        explicit,mentioned=resolve_programs(message,all_majors(2026)) if referring else ([],False)
+        if referring and not mentioned and previous.lookup_codes and not previous.awaiting_interest:
+            if len(previous.lookup_codes)==1:
+                original=message+' mã '+previous.lookup_codes[0]
+                message=original
+                intent=detect_intent(message)
+            else:
+                return {'answer':'Bạn đang nhắc đến nhiều chương trình. Hãy chọn tên hoặc mã ngành cụ thể.','intent':'admission_lookup','status':'clarification_needed','sources':[]}
 
         if year_reply is not None and previous.question and (year is None or year == year_reply):
             # Year-only replies complete a prior query or update an earlier year.
             original = re.sub(r"(?<!\d)20\d{2}(?!\d)", str(year_reply), previous.question)
             effective_year = year_reply
-        elif previous.pending_year and intent == "unknown" and year is None:
+        elif previous.pending_year and previous.question and referring and not mentioned:
+            original=previous.question+' '+message
+            effective_year=year
+        elif previous.pending_year and intent == "unknown" and year is None and extract_year(message,None)[0] is None:
             return {
                 "answer": "Bạn muốn tra cứu năm nào? Ví dụ: 2026.",
                 "intent": detect_intent(previous.question),
@@ -241,11 +258,13 @@ class ConversationManager:
 
         result = route(original, effective_year, focus_query=selected_focus,
                        candidates_override=chosen_context)
+        lookup_codes=tuple(result.pop('_lookup_codes', ()))
         codes = tuple(result.pop("_recommended_codes", ()))
         names = tuple(result.pop("_recommended_names", ()))
         prompt = result.pop("_followup_prompt", "")
         detected = detect_intent(original)
         resolved_year, year_problem = extract_year(original, effective_year)
+        if resolved_year is None and detected=='major_exploration' and result['status']=='answered':resolved_year=2026
         if year_problem:
             return result
 
@@ -264,7 +283,7 @@ class ConversationManager:
                                original[:250] if exploring else ""),
                 last_codes=codes if exploring else (),
                 last_names=names,
-                followup_prompt=prompt, updated_at=self.clock(),
+                followup_prompt=prompt, lookup_codes=lookup_codes, updated_at=self.clock(),
             ))
         elif intent != "unknown" and not previous.pending_year:
             self.clear(session_id)

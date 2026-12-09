@@ -38,6 +38,14 @@ SYNONYMS = {
     "hoa hoc": "hoa thi nghiem",
     "sinh hoc": "cong nghe sinh hoc",
     "moi truong": "sinh hoc hoa hoc",
+    "may hoc": "tri tue nhan tao du lieu",
+    "dien thoai": "lap trinh phan mem ung dung",
+    "bien doi khi hau": "moi truong tai nguyen",
+    "an ninh mang": "may tinh cong nghe thong tin",
+    "bao mat mang": "may tinh cong nghe thong tin",
+    "data analyst": "phan tich du lieu thong ke",
+    "machine learning": "tri tue nhan tao du lieu",
+    "phat trien ben vung": "moi truong tai nguyen",
 }
 
 def fold(text: str) -> str:

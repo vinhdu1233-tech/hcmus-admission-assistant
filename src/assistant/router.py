@@ -6,6 +6,7 @@ import unicodedata
 from src.database.db import search_majors, all_majors, get_methods, count_majors
 from src.assistant.retrieval import retrieve_majors
 from src.assistant.ai import explain_with_ai
+from src.assistant.admission_query import combinations, count_request, query_operation, normalize_aliases, has
 
 PORTAL = 'https://tuyensinh.hcmus.edu.vn/'
 PUBLISHED_2026_PROGRAM_COUNT = 39
@@ -31,13 +32,15 @@ def normalized(s:str)->str:
     return x.replace('đ','d')
 
 def detect_intent(message:str)->str:
-    s=normalized(message)
-    if any(t in s for t in ('hoc phi','hocphi')):return 'tuition_lookup'
-    if any(t in s for t in ('phuong thuc','xet tuyen bang','hinh thuc xet tuyen')):return 'admission_methods'
-    if any(t in s for t in ('so thich','em thich','nen chon','goi y nganh','phu hop','muon hoc ve')):return 'major_exploration'
-    if re.search(r'(?<![A-Z0-9])(?:'+'|'.join(COMBINATIONS)+r')(?![A-Z0-9])',message.upper()) or 'to hop' in s:return 'major_filter'
-    if any(t in s for t in ('nganh','tuyen sinh','ma nganh','chi tieu')):return 'admission_lookup'
-    if 'nam nhat' in s or 'chuan bi' in s:return 'study_guidance'
+    s=normalize_aliases(message)
+    if any(has(s,t) for t in ('hoc phi','hocphi','chi phi hoc','bao nhieu tien')):return 'tuition_lookup'
+    if any(has(s,t) for t in ('diem chuan','diem san','co hoi dau','co hoi trung tuyen','hoc bong','ky tuc xa','ma truong','dia chi','lien he','luong cao','luong bao nhieu','chung chi ielts','uu tien chung chi','chung chi ngoai ngu','mon nao','mon gi','gom nhung mon','thuoc khoa','chuyen nganh nao','hoc bang tieng anh','hoc may nam')):return 'unsupported_fact'
+    if any(has(s,t) for t in ('phuong thuc','xet tuyen bang','hinh thuc xet tuyen','xet hoc ba','xet tuyen thang','xet diem thi','dgnl','danh gia nang luc','xet hoc ba','xet thang')):return 'admission_methods'
+    if any(has(s,t) for t in ('so thich','em thich','toi thich','minh thich','nen chon','nen hoc','goi y nganh','phu hop','muon hoc ve','dam me','quan tam den','muon lam','muon tim nganh','gioi toan','thich lam','thich nghien cuu','i like','interested in')) and not combinations(message):return 'major_exploration'
+    if combinations(message) or has(s,'to hop') or has(s,'xet khoi'):return 'major_filter'
+    if any(has(s,t) for t in ('checklist','giay to','ho so','deadline','lich tuyen sinh','han cuoi','nhac lich','nhap hoc','lich ca nhan','thong bao cua toi','nhac toi','nhac em')):return 'planning'
+    if any(has(s,t) for t in ('nganh','tuyen sinh','ma nganh','chi tieu','cong nghe thong tin','khoa hoc may tinh','tri tue nhan tao','khoa hoc du lieu','he thong thong tin','ky thuat phan mem','computer science','chuong trinh tien tien','tang cuong tieng anh')) or re.search(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',s):return 'admission_lookup'
+    if has(s,'nam nhat') or has(s,'chuan bi'):return 'study_guidance'
     return 'unknown'
 
 def response(answer:str,intent:str,status:str='answered',sources:list|None=None)->dict:
@@ -69,6 +72,14 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
     clean=normalized(message)
     if re.search(r'api\s*key|password|secret|token|mat khau',clean):
         return response('Mình không thể cung cấp API key, mật khẩu hay dữ liệu riêng tư.', 'unknown')
+    if intent=='unknown' and clean.strip(' !?.') in ('xin chao','chao','chao ban','hello','hi','ban la ai','ban co the giup gi cho toi','cam on','cam on ban','tam biet'):
+        return response('Chào bạn! Mình là HCMUS Guide, hỗ trợ tra cứu tuyển sinh, khám phá ngành và lập kế hoạch. Bạn muốn tìm hiểu điều gì?' if not any(x in clean for x in ('cam on','tam biet')) else 'Rất vui được hỗ trợ bạn. Chúc bạn chuẩn bị tuyển sinh thật tốt!',intent)
+    if intent=='unsupported_fact':
+        return response('Mình chưa có dữ liệu được xác minh cho thông tin cụ thể này. Bạn có thể đối chiếu thông báo chính thức của HCMUS tại '+PORTAL,intent,'insufficient_evidence')
+    if intent=='planning':
+        return response('Bạn có thể mở Checklist hoặc Lịch tuyển sinh để xem kế hoạch và mốc đã xác minh. Mình chưa có đủ thông tin để xác nhận yêu cầu cụ thể này.',intent,'clarification_needed')
+    if intent=='major_exploration' and y is None and retrieve_majors(message,2026,limit=1):
+        y=2026
     if intent=='study_guidance':
         return response('Bạn có thể ôn kiến thức nền tảng, luyện tự học và đọc chương trình đào tạo. Đây là lời khuyên chung, không phải chính sách HCMUS.',intent)
     if intent=='tuition_lookup':
@@ -81,6 +92,8 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         return response(f'Database MVP hiện chỉ có dữ liệu tuyển sinh năm 2026, chưa có bảng ngành được xác minh cho {y}.',intent,'insufficient_evidence')
     if intent=='admission_methods':
         methods=get_methods(y)
+        specific=re.findall(r'\b(?:phuong thuc|method)\s+(1a|1b|2)\b',normalize_aliases(message))
+        if specific:methods=[m for m in methods if m['code']==specific[0]]
         if not methods:return response('Chưa có phương thức được xác minh trong database.',intent,'insufficient_evidence')
         text='Các phương thức xét tuyển HCMUS 2026 (tóm tắt):\n'+'\n'.join(f"• {r['code']}: {r['summary']}" for r in methods)
         return response(text+'\nĐọc thông báo chi tiết để kiểm tra điều kiện từng phương thức.',intent,sources=[{'title':'Thông báo phương thức '+r['code']+' – HCMUS','url':r['source_url'],'admission_year':y} for r in methods])
@@ -137,7 +150,13 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         result["_followup_prompt"]=followup
         return result
     if intent in ('major_filter','admission_lookup'):
-        found=[c for c in COMBINATIONS if re.search(r'(?<![A-Z0-9])'+c+r'(?![A-Z0-9])',message.upper())]
+        structured=query_operation(message,all_majors(y),COMBINATIONS)
+        if structured is not None:
+            answer,status,sources,codes=structured
+            result=response(answer,intent,status,sources)
+            if status=='answered' and codes:result['_lookup_codes']=tuple(codes)
+            return result
+        found=combinations(message)
         if len(found)>1:return response('Bạn muốn tìm theo tổ hợp nào? Vui lòng nhập một mã tổ hợp (ví dụ A01).',intent,'clarification_needed')
         combination=found[0] if found else None
         rows=search_majors(y,combination,limit=50)
@@ -145,5 +164,6 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
             return response('Không tìm thấy kết quả trong bộ dữ liệu MVP hiện tại. Điều này KHÔNG có nghĩa là HCMUS không tuyển ngành đó.',intent,'insufficient_evidence')
         lines='\n'.join(f"• {r['name']} ({r['code']})" for r in rows)
         prefix=f'Các ngành/nhóm ngành được ghi nhận có tổ hợp {combination} năm 2026' if combination else 'Các ngành/nhóm ngành trong bộ dữ liệu MVP năm 2026'
-        return response(f'{prefix}:\n{lines}\n{coverage_note(y)}',intent,sources=[{'title':rows[0]['source_title'],'url':rows[0]['source_url'],'admission_year':2026}])
+        count_prefix=f'Có {len(rows)} ngành/nhóm ngành trong dữ liệu năm {y}.\n' if count_request(normalize_aliases(message)) else ''
+        return response(f'{count_prefix}{prefix}:\n{lines}\n{coverage_note(y)}',intent,sources=[{'title':rows[0]['source_title'],'url':rows[0]['source_url'],'admission_year':2026}])
     return response('Bạn có thể hỏi về tổ hợp A01 năm 2026, phương thức tuyển sinh 2026 hoặc sở thích ngành học.',intent,'clarification_needed')
