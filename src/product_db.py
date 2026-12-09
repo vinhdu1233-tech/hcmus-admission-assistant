@@ -162,6 +162,8 @@ def initialize():
                     if column not in {r['name'] for r in c.execute(f'PRAGMA table_info({table})')}:
                         default = 1 if column == 'enabled' else 0
                         c.execute(f'ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT {default}')
+                if 'context_json' not in {r['name'] for r in c.execute('PRAGMA table_info(chat_threads)')}:
+                    c.execute("ALTER TABLE chat_threads ADD COLUMN context_json TEXT NOT NULL DEFAULT '{}'")
                 from src.product_seed import seed
                 seed(c)
                 c.commit()

@@ -3,7 +3,10 @@ Major exploration uses verified retrieval and optional AI explanations.
 """
 from __future__ import annotations
 from typing import Annotated, Literal
-import time, os
+import time, os, json, threading
+from src.assistant.planning_tools import planning_answer
+# Striped locks serialize turns for the same authenticated thread in this process.
+_turn_locks=[threading.Lock() for _ in range(64)]
 from src.product_auth import require_user, error
 from src.product_db import db
 from src.product_chat import owned_thread, new_thread, store_turn
@@ -70,11 +73,17 @@ def chat(request:ChatRequest, http_request:Request):
                 thread=new_thread(c,uid)
     try:
         ensure_database()
-        result=ChatResponse(**conversation_manager.answer(
-            msg, request.admission_year,
-            thread or (str(request.conversation_id) if request.conversation_id is not None else None)
-        ))
-        if thread:store_turn(uid,thread,msg,result.model_dump())
+        if thread:
+            key="account:"+str(uid)+":"+thread
+            with _turn_locks[hash(key)%len(_turn_locks)]:
+                with db() as c:
+                    saved=owned_thread(c,uid,thread)["context_json"]
+                conversation_manager.restore_state(key,json.loads(saved))
+                tool_result=planning_answer(msg,request.admission_year,uid)
+                result=ChatResponse(**(tool_result if tool_result is not None else conversation_manager.answer(msg,request.admission_year,key)))
+                store_turn(uid,thread,msg,result.model_dump(),conversation_manager.export_state(key))
+        else:
+            result=ChatResponse(**conversation_manager.answer(msg,request.admission_year,str(request.conversation_id) if request.conversation_id is not None else None))
         record_question(http_request,msg,result,(time.perf_counter()-started)*1000)
         return result
     except Exception:

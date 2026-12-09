@@ -77,6 +77,11 @@ def retrieve_majors(question: str, year: int, limit: int = 5) -> list[dict]:
     Returns an empty list on no evidence, rather than inventing a recommendation.
     Source fields and official identifiers originate in SQLite records.
     """
+    # Generic hobbies must not match incidental individual tokens such as
+    # "dan" in "ban dan". Require a genuine academic anchor for mixed hobbies.
+    simple=fold(question)
+    if re.search(r'\b(?:ve tranh|choi dan|da bong|nau an|ca hat|nhay mua)\b',simple) and not re.search(r'\b(?:lap trinh|toan|sinh hoc|hoa hoc|vat ly|du lieu|may tinh|dien tu|moi truong|vi mach|dia chat|robot|phan mem|tri tue nhan tao)\b',simple):
+        return []
     terms = query_terms(question)
     if not terms:
         return []

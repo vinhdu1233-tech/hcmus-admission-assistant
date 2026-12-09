@@ -35,7 +35,7 @@ def thread_detail(ident:str,request:Request):
         rows=c.execute("SELECT question,response,created_at FROM chat_turns WHERE thread_id=? ORDER BY id DESC LIMIT 200",(ident,)).fetchall()
     return {"thread":{"id":thread["id"],"title":thread["title"]},"turns":[{"question":r["question"],"response":json.loads(r["response"]),"created_at":r["created_at"]} for r in reversed(rows)]}
 
-def store_turn(uid,ident,message,result):
+def store_turn(uid,ident,message,result,context=None):
     if re.search(r"password|mật khẩu|api\s*key|secret|token|otp|căn cước|cccd",message,re.I):
         message="[Nội dung nhạy cảm đã được ẩn]"
         result={"answer":"[Phản hồi cho nội dung nhạy cảm không được lưu]","intent":result["intent"],"status":result["status"],"sources":[]}
@@ -43,3 +43,5 @@ def store_turn(uid,ident,message,result):
         owned_thread(c,uid,ident)
         c.execute("INSERT INTO chat_turns(thread_id,question,response,created_at) VALUES (?,?,?,?)",(ident,message,json.dumps(result,ensure_ascii=False),time.time()))
         c.execute("UPDATE chat_threads SET updated_at=?,title=CASE WHEN title='Cuộc trò chuyện mới' THEN ? ELSE title END WHERE id=?",(time.time(),message[:80],ident))
+        if context is not None:
+            c.execute("UPDATE chat_threads SET context_json=? WHERE id=? AND user_id=?",(json.dumps(context,ensure_ascii=False),ident,uid))

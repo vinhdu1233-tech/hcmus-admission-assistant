@@ -78,8 +78,6 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         return response('Mình chưa có dữ liệu được xác minh cho thông tin cụ thể này. Bạn có thể đối chiếu thông báo chính thức của HCMUS tại '+PORTAL,intent,'insufficient_evidence')
     if intent=='planning':
         return response('Bạn có thể mở Checklist hoặc Lịch tuyển sinh để xem kế hoạch và mốc đã xác minh. Mình chưa có đủ thông tin để xác nhận yêu cầu cụ thể này.',intent,'clarification_needed')
-    if intent=='major_exploration' and y is None and retrieve_majors(message,2026,limit=1):
-        y=2026
     if intent=='study_guidance':
         return response('Bạn có thể ôn kiến thức nền tảng, luyện tự học và đọc chương trình đào tạo. Đây là lời khuyên chung, không phải chính sách HCMUS.',intent)
     if intent=='tuition_lookup':
@@ -96,7 +94,7 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         if specific:methods=[m for m in methods if m['code']==specific[0]]
         if not methods:return response('Chưa có phương thức được xác minh trong database.',intent,'insufficient_evidence')
         text='Các phương thức xét tuyển HCMUS 2026 (tóm tắt):\n'+'\n'.join(f"• {r['code']}: {r['summary']}" for r in methods)
-        return response(text+'\nĐọc thông báo chi tiết để kiểm tra điều kiện từng phương thức.',intent,sources=[{'title':'Thông báo phương thức '+r['code']+' – HCMUS','url':r['source_url'],'admission_year':y} for r in methods])
+        return response(text+'\nĐây là phương thức cấp trường; cần đối chiếu điều kiện của ngành và đối tượng cụ thể trong thông báo chính thức.',intent,sources=[{'title':'Thông báo phương thức '+r['code']+' – HCMUS','url':r['source_url'],'admission_year':y} for r in methods])
     if intent=='major_exploration':
         candidates=(candidates_override if candidates_override is not None else
                     retrieve_majors(focus_query or message,y,limit=5))
@@ -165,5 +163,7 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
         lines='\n'.join(f"• {r['name']} ({r['code']})" for r in rows)
         prefix=f'Các ngành/nhóm ngành được ghi nhận có tổ hợp {combination} năm 2026' if combination else 'Các ngành/nhóm ngành trong bộ dữ liệu MVP năm 2026'
         count_prefix=f'Có {len(rows)} ngành/nhóm ngành trong dữ liệu năm {y}.\n' if count_request(normalize_aliases(message)) else ''
+        if count_prefix and combination:
+            return response(f'Có {len(rows)} ngành/nhóm ngành xét tổ hợp {combination} năm {y} trong bộ dữ liệu đã xác minh.',intent,sources=[{'title':rows[0]['source_title'],'url':rows[0]['source_url'],'admission_year':y}])
         return response(f'{count_prefix}{prefix}:\n{lines}\n{coverage_note(y)}',intent,sources=[{'title':rows[0]['source_title'],'url':rows[0]['source_url'],'admission_year':2026}])
     return response('Bạn có thể hỏi về tổ hợp A01 năm 2026, phương thức tuyển sinh 2026 hoặc sở thích ngành học.',intent,'clarification_needed')

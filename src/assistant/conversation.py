@@ -10,7 +10,7 @@ import re
 import threading
 import time
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from typing import Callable
 
 from src.assistant.router import detect_intent, extract_year, route
@@ -149,6 +149,23 @@ class ConversationManager:
                 del self._states[oldest]
             self._states[session_id] = state
 
+    def export_state(self, session_id: str) -> dict:
+        state=asdict(self._get(session_id))
+        state.pop("updated_at",None)
+        # Do not persist sensitive prompts as contextual memory.
+        if re.search(r'password|mat khau|api\s*key|secret|token|otp|cccd|can cuoc',_fold(state.get("question",""))):
+            return {}
+        return state
+
+    def restore_state(self, session_id: str, data: dict) -> None:
+        if not isinstance(data,dict) or not data:
+            self.clear(session_id)
+            return
+        allowed={k:v for k,v in data.items() if k in Context.__dataclass_fields__ and k!="updated_at"}
+        for k in ("lookup_codes","last_codes","last_names"):
+            if k in allowed:allowed[k]=tuple(allowed[k])
+        self._put(session_id,Context(**allowed,updated_at=self.clock()))
+
     def answer(self, message: str, year: int | None,
                session_id: str | None) -> dict:
         """Keep only the active question and a bounded shortlist per browser."""
@@ -264,7 +281,6 @@ class ConversationManager:
         prompt = result.pop("_followup_prompt", "")
         detected = detect_intent(original)
         resolved_year, year_problem = extract_year(original, effective_year)
-        if resolved_year is None and detected=='major_exploration' and result['status']=='answered':resolved_year=2026
         if year_problem:
             return result
 

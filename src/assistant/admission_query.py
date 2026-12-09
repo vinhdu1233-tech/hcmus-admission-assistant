@@ -91,7 +91,7 @@ def query_operation(message,rows,known_combinations):
         return out('Bạn muốn tra tổ hợp nào hoặc tổ hợp của ngành nào? Ví dụ A01 hoặc mã ngành 7420101.','clarification_needed')
     if not names:
         # A named but unsupported major must not turn into a generic list.
-        if re.search(r'\b(?:nganh|ma nganh)\s+(?:an toan thong tin|ke toan|marketing|luat|y khoa|quan tri kinh doanh)\b',s):
+        if re.search(r'\b(?:nganh|ma nganh)\s+(?:an toan thong tin|ke toan|marketing|luat|y khoa|quan tri kinh doanh)\b',s) or any(has(s,t) for t in ('ma nganh cua','ma xet tuyen cua','nganh nay','nganh do')):
             return out('Chưa tìm thấy ngành này trong dữ liệu tuyển sinh HCMUS đã xác minh.','insufficient_evidence')
         return None
     if count_request(s) and combos:
