@@ -301,7 +301,7 @@ class ConversationManager:
                 last_names=names,
                 followup_prompt=prompt, lookup_codes=lookup_codes, updated_at=self.clock(),
             ))
-        elif intent != "unknown" and not previous.pending_year:
+        elif intent not in ("unknown","unsupported_fact","planning") and not previous.pending_year:
             self.clear(session_id)
         return result
 

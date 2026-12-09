@@ -35,6 +35,11 @@ def resolve_programs(message,rows):
     codes=re.findall(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',s)
     if codes:
         selected=[r for r in rows if r['code'].lower() in codes]
+        # Any unknown code must not disappear from a multi-code request.
+        if {r['code'].lower() for r in selected}!=set(codes):return [],True
+        without_codes=re.sub(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',' ',s)
+        named,_=resolve_programs(without_codes,rows)
+        if named and not set(codes)<={r['code'].lower() for r in named}:return [],True
         return selected,True
     explicit_advanced=has(s,'tien tien')
     explicit_english=has(s,'tang cuong tieng anh')
@@ -63,6 +68,9 @@ def resolve_programs(message,rows):
     # Discard shorter names contained in a longer match (Sinh hoc inside Cong nghe Sinh hoc).
     kept=[m for m in matches if not any(a<=m[0] and b>=m[1] and b-a>m[1]-m[0] for a,b,_ in matches)]
     selected={x[2]['code']:x[2] for x in kept}
+    if not matches and any(has(s,t) for t in ('chuong trinh nao','nhung chuong trinh','nhung nganh nao','co nhung nganh','danh sach','cac chuong trinh')):
+        if explicit_advanced:selected={r['code']:r for r in rows if r['code'].endswith('_TT')}
+        elif explicit_english:selected={r['code']:r for r in rows if r['code'].endswith('_DKD')}
     if explicit_advanced: selected={k:v for k,v in selected.items() if k.endswith('_TT')}
     if explicit_english: selected={k:v for k,v in selected.items() if k.endswith('_DKD')}
     if unsupported_variant:return [],True
@@ -86,7 +94,7 @@ def query_operation(message,rows,known_combinations):
     if combos and combos[0] not in known_combinations:
         return out(f'Chưa có dữ liệu xác minh về tổ hợp {combos[0]} trong bộ tuyển sinh 2026. Bạn kiểm tra lại mã tổ hợp nhé.','insufficient_evidence')
     if explicit and not names:
-        return out('Chưa tìm thấy mã ngành hoặc chương trình được xác minh theo tên bạn hỏi. Bạn kiểm tra tên/mã xét tuyển hoặc chọn chương trình cụ thể nhé.','insufficient_evidence')
+        return out('Chưa tìm thấy mã ngành/chương trình phù hợp hoặc tên và mã bạn nhập không khớp. Hãy kiểm tra tên/mã xét tuyển hoặc chọn chương trình cụ thể nhé.','insufficient_evidence')
     if not names and has(s,'to hop') and not combos:
         return out('Bạn muốn tra tổ hợp nào hoặc tổ hợp của ngành nào? Ví dụ A01, hoặc nhập tên/mã ngành bạn muốn hỏi.','clarification_needed')
     if not names:

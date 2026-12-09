@@ -87,7 +87,7 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
             return response('Bạn muốn hỏi học phí của năm tuyển sinh hoặc năm học nào?',intent,'clarification_needed')
         return response('Chưa có dữ liệu học phí đã chuẩn hóa cho câu hỏi này. Vui lòng kiểm tra thông báo chính thức của HCMUS.',intent,'insufficient_evidence')
     if intent in ('major_filter','admission_lookup','admission_methods','major_exploration') and y is None:
-        return response('Bạn muốn tra cứu hoặc khám phá ngành học của năm tuyển sinh nào?',intent,'clarification_needed')
+        return response('Bạn muốn tra cứu hoặc khám phá ngành học của năm tuyển sinh nào? Hiện bộ dữ liệu đã xác minh có năm 2026.',intent,'clarification_needed')
     if y is not None and y!=2026:
         return response(f'Database MVP hiện chỉ có dữ liệu tuyển sinh năm 2026, chưa có bảng ngành được xác minh cho {y}.',intent,'insufficient_evidence')
     if intent=='admission_methods':

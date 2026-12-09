@@ -97,8 +97,11 @@ def reminder_action(message,request_year,uid,pending):
     edge='start' if start else 'end'
     y,problem=extract_year(message,request_year)
     if problem:return response(problem,intent,'clarification_needed'),None
+    methods=re.findall(r'\b(?:phuong thuc|pt)\s+(1a|1b|2)\b',s)
+    if len(set(methods))>1:return response('Bạn muốn đặt nhắc cho phương thức nào?',intent,'clarification_needed'),None
+    method=methods[0] if methods else None
     with db() as c:
-        rows=c.execute("SELECT * FROM events WHERE archived=0 AND ends>? AND (user_id=? OR (user_id IS NULL AND (? IS NULL OR year=?))) ORDER BY starts LIMIT 200",(time.time(),uid,y,y)).fetchall()
+        rows=c.execute("SELECT * FROM events WHERE archived=0 AND ends>? AND (user_id=? OR (user_id IS NULL AND (? IS NULL OR year=?) AND (? IS NULL OR method=?))) ORDER BY starts LIMIT 200",(time.time(),uid,y,y,method,method)).fetchall()
         matches=[e for e in rows if len(fold(e['title']))>=4 and has(s,fold(e['title']))]
         # Prefer the longest complete matching title, but never arbitrarily pick
         # between equal titles from different years/methods.
