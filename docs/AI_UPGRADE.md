@@ -39,3 +39,9 @@ CI runs with the real admissions seed and disabled/mocked LLM. Real Qwen/BGE inf
 - Controlled academic preference labels persist in the owned chat thread; negative preference corrections and explicit forget/reset supported. Preferences are thread-scoped and are not full transcript or cross-account memory.
 - In .env, set AI_NATURAL_CONVERSATION=1 alongside existing native Ollama flags. /api/config now reports 1.3.0 / ai-r2. Rebuild without deleting volume.
 - Local model responses still require physical-machine assessment. CI verifies structured data, regressions and mocked provider, not human conversational quality.
+
+### Knowledge coverage update (2026-12-09)
+- All 39 published 2026 method-2 cutoff records transcribed in both 30- and 100-point scales; official admissions image and university duplicate cross-checked. Ministry codes KD/NN/TT map to internal _DKD/_NN/_TT. Scores include priority/bonus; no prediction or other-method conversion.
+- All 39 admissions records have career summaries and a source URL. Scope distinguishes program, group, faculty, related program and curriculum-derived guidance. Some newly offered English-enhanced math/data programs use the corresponding group source; career directions are not job-placement statistics or guarantees. No independent full curriculum or labor-market audit.
+- `tests/test_knowledge_complete.py` verifies coverage, both scales, ministry code aliases, careers, source links and unavailable year/method. Old missing-score regression now uses an intentionally incomplete fixture.
+- Source: https://tuyensinh.hcmus.edu.vn/2026-diem-chuan/ and the official full table image, plus each program's referenced HCMUS page.

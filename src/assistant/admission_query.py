@@ -32,12 +32,15 @@ def resolve_programs(message,rows):
     an arbitrary first result when the user asks a singular question.
     """
     s=normalize_aliases(message)
-    codes=re.findall(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',s)
+    # Published Ministry codes use KD/NN/TT; preserve internal database identifiers.
+    aliases={r['code'].lower().replace('_dkd','kd').replace('_nn','nn').replace('_tt','tt'):r['code'].lower() for r in rows}
+    s=re.sub(r'\b\d{5}[a-z0-9]\d(?:kd|nn|tt)\b',lambda m:aliases.get(m[0],m[0]),s)
+    codes=re.findall(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+|kd|nn|tt)?\b',s)
     if codes:
         selected=[r for r in rows if r['code'].lower() in codes]
         # Any unknown code must not disappear from a multi-code request.
         if {r['code'].lower() for r in selected}!=set(codes):return [],True
-        without_codes=re.sub(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',' ',s)
+        without_codes=re.sub(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+|kd|nn|tt)?\b',' ',s)
         named,_=resolve_programs(without_codes,rows)
         if named and not set(codes)<={r['code'].lower() for r in named}:return [],True
         return selected,True

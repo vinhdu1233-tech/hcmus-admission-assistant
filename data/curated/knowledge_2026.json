@@ -169,13 +169,133 @@
       29.32
     ],
     "values": {
+      "7140103": 23.89,
+      "7420101": 23.5,
+      "7420201": 24.75,
+      "7440112": 26.15,
+      "7440122": 25.3,
+      "7440228": 23.92,
+      "7440301": 23.1,
       "7480107": 28.68,
-      "7480101_TT": 29.32,
-      "75202a1": 27.93,
-      "7460108_NN": 27.63,
+      "7510402": 25.58,
+      "7510406": 23.1,
+      "7520207": 26.55,
+      "7520402": 26.21,
+      "7520403": 26,
+      "7520501": 23.85,
+      "7850101": 22.3,
+      "7420101_DKD": 22.6,
+      "7420201_DKD": 24.1,
+      "7440102_DKD": 24.3,
+      "7440102_NN": 25.88,
+      "7440107_DKD": 24.86,
+      "7440112_DKD": 24.89,
+      "7440122_DKD": 24.25,
+      "74401a1": 27.34,
+      "7440201_NN": 22.6,
+      "7440228_DKD": 21.69,
+      "7440301_DKD": 21.5,
+      "7460101_NN": 26.28,
       "7460108_DKD": 27.48,
-      "74401a1": 27.34
-    }
+      "7460108_NN": 27.63,
+      "7460112_DKD": 25.7,
+      "7460117_DKD": 25.52,
+      "7480101_TT": 29.32,
+      "7480201_DKD": 24.7,
+      "7480201_NN": 26.3,
+      "7510401_DKD": 24.9,
+      "7510402_DKD": 24.5,
+      "7520207_DKD": 25.6,
+      "75202a1": 27.93,
+      "7520403_DKD": 24.8
+    },
+    "values_100": {
+      "7140103": 79.63,
+      "7420101": 78.33,
+      "7420201": 82.5,
+      "7440112": 87.17,
+      "7440122": 84.33,
+      "7440228": 79.73,
+      "7440301": 77,
+      "7480107": 95.6,
+      "7510402": 85.27,
+      "7510406": 77,
+      "7520207": 88.5,
+      "7520402": 87.37,
+      "7520403": 86.67,
+      "7520501": 79.5,
+      "7850101": 74.33,
+      "7420101_DKD": 75.33,
+      "7420201_DKD": 80.33,
+      "7440102_DKD": 81,
+      "7440102_NN": 86.27,
+      "7440107_DKD": 82.87,
+      "7440112_DKD": 82.97,
+      "7440122_DKD": 80.83,
+      "74401a1": 91.13,
+      "7440201_NN": 75.33,
+      "7440228_DKD": 72.3,
+      "7440301_DKD": 71.67,
+      "7460101_NN": 87.6,
+      "7460108_DKD": 91.6,
+      "7460108_NN": 92.1,
+      "7460112_DKD": 85.67,
+      "7460117_DKD": 85.07,
+      "7480101_TT": 97.73,
+      "7480201_DKD": 82.33,
+      "7480201_NN": 87.67,
+      "7510401_DKD": 83,
+      "7510402_DKD": 81.67,
+      "7520207_DKD": 85.33,
+      "75202a1": 93.1,
+      "7520403_DKD": 82.67
+    },
+    "ministry_codes": {
+      "7140103": "7140103",
+      "7420101": "7420101",
+      "7420201": "7420201",
+      "7440112": "7440112",
+      "7440122": "7440122",
+      "7440228": "7440228",
+      "7440301": "7440301",
+      "7480107": "7480107",
+      "7510402": "7510402",
+      "7510406": "7510406",
+      "7520207": "7520207",
+      "7520402": "7520402",
+      "7520403": "7520403",
+      "7520501": "7520501",
+      "7850101": "7850101",
+      "7420101_DKD": "7420101KD",
+      "7420201_DKD": "7420201KD",
+      "7440102_DKD": "7440102KD",
+      "7440102_NN": "7440102NN",
+      "7440107_DKD": "7440107KD",
+      "7440112_DKD": "7440112KD",
+      "7440122_DKD": "7440122KD",
+      "74401a1": "74401a1",
+      "7440201_NN": "7440201NN",
+      "7440228_DKD": "7440228KD",
+      "7440301_DKD": "7440301KD",
+      "7460101_NN": "7460101NN",
+      "7460108_DKD": "7460108KD",
+      "7460108_NN": "7460108NN",
+      "7460112_DKD": "7460112KD",
+      "7460117_DKD": "7460117KD",
+      "7480101_TT": "7480101TT",
+      "7480201_DKD": "7480201KD",
+      "7480201_NN": "7480201NN",
+      "7510401_DKD": "7510401KD",
+      "7510402_DKD": "7510402KD",
+      "7520207_DKD": "7520207KD",
+      "75202a1": "75202a1",
+      "7520403_DKD": "7520403KD"
+    },
+    "official_table_url": "https://tuyensinh.hcmus.edu.vn/2026-diem-chuan/",
+    "image_url": "https://tuyensinh.hcmus.edu.vn/wp-content/uploads/2026/08/Diem-chuan-2026_ALL-IN-scaled.png",
+    "crosscheck_image_url": "https://hcmus.edu.vn/wp-content/uploads/2026/08/Web_Diem-chuan-2026_ALL-IN.png",
+    "includes_priority_and_bonus": true,
+    "method_code": "2"
   },
   "scholarship": {
     "year": 2026,
@@ -186,27 +306,236 @@
     "7140103": {
       "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-giao-duc/",
       "curriculum": "Định hướng thiết kế học liệu số, công nghệ hỗ trợ dạy học và phát triển ứng dụng giáo dục.",
-      "career": "Có thể tìm hiểu thiết kế nội dung học tập số, đào tạo STEM và phát triển giải pháp công nghệ giáo dục."
+      "career": "Có thể tìm hiểu thiết kế nội dung học tập số, đào tạo STEM và phát triển giải pháp công nghệ giáo dục.",
+      "source_scope": "program"
     },
     "7420101": {
       "url": "https://tuyensinh.hcmus.edu.vn/nganh-sinh-hoc/",
       "curriculum": "Cử nhân 4 năm bằng tiếng Việt; nền tảng sinh học và các hướng chuyên sâu như vi sinh, sinh hóa, di truyền phân tử, sinh thái.",
-      "career": "Các hướng tham khảo gồm nghiên cứu sinh học, phát triển sản phẩm, kiểm soát chất lượng và bảo tồn thiên nhiên."
+      "career": "Các hướng tham khảo gồm nghiên cứu sinh học, phát triển sản phẩm, kiểm soát chất lượng và bảo tồn thiên nhiên.",
+      "source_scope": "program"
+    },
+    "7420201": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-sinh-hoc/",
+      "curriculum": "Ứng dụng kiến thức sinh học vào nghiên cứu, thực nghiệm và sản xuất sinh học.",
+      "career": "Nghiên cứu và phát triển sản phẩm sinh học, kiểm soát chất lượng trong thực phẩm, mỹ phẩm, dược phẩm; nghiên cứu tại viện và phòng thí nghiệm.",
+      "source_scope": "faculty"
+    },
+    "7440112": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-hoa-hoc/",
+      "curriculum": "Nền tảng hóa học, phân tích và thực nghiệm, nghiên cứu phát triển sản phẩm.",
+      "career": "Nghiên cứu phát triển, kiểm nghiệm và quản lý chất lượng hóa chất, thực phẩm, dược phẩm, vật liệu; nghiên cứu hoặc giảng dạy hóa học.",
+      "source_scope": "program"
+    },
+    "7440122": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-khoa-hoc-vat-lieu/",
+      "curriculum": "Nghiên cứu cấu trúc, tính chất và phát triển vật liệu mới.",
+      "career": "Nghiên cứu phát triển vật liệu polymer, composite, gốm, kim loại và bán dẫn; phân tích, thử nghiệm vật liệu.",
+      "source_scope": "program"
+    },
+    "7440228": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-hai-duong-hoc/",
+      "curriculum": "Nghiên cứu biển, khí quyển và thủy văn, khảo sát và dự báo các quá trình tự nhiên.",
+      "career": "Hướng tham khảo từ nội dung đào tạo: khảo sát biển, phân tích dữ liệu đại dương, dự báo khí tượng thủy văn, nghiên cứu khí hậu và môi trường biển.",
+      "source_scope": "curriculum_inference"
+    },
+    "7440301": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-khoa-hoc-moi-truong/",
+      "curriculum": "Phân tích và quan trắc môi trường, nghiên cứu biến đổi khí hậu và hệ sinh thái.",
+      "career": "Quan trắc, lấy mẫu, tư vấn môi trường, đánh giá tác động môi trường, nghiên cứu khí hậu và chính sách tài nguyên.",
+      "source_scope": "program"
     },
     "7480107": {
       "url": "https://tuyensinh.hcmus.edu.vn/nganh-tri-tue-nhan-tao/",
       "curriculum": "Chương trình cử nhân 4 năm, giảng dạy bằng tiếng Việt. Nội dung định hướng học máy, học sâu, xử lý ngôn ngữ và thị giác máy tính.",
-      "career": "Có thể tìm hiểu các hướng xây dựng thuật toán học máy, ứng dụng NLP, thị giác máy tính và nghiên cứu AI."
+      "career": "Có thể tìm hiểu các hướng xây dựng thuật toán học máy, ứng dụng NLP, thị giác máy tính và nghiên cứu AI.",
+      "source_scope": "program"
+    },
+    "7510402": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-vat-lieu/",
+      "curriculum": "Ứng dụng khoa học vật liệu vào chế tạo, lựa chọn và xử lý vật liệu trong công nghiệp.",
+      "career": "Phát triển quy trình và sản phẩm vật liệu, kỹ thuật sản xuất, thử nghiệm và kiểm soát chất lượng vật liệu.",
+      "source_scope": "program"
+    },
+    "7510406": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-ky-thuat-moi-truong/",
+      "curriculum": "Ứng dụng công nghệ và kỹ thuật để xử lý, quan trắc và quản lý môi trường.",
+      "career": "Vận hành hệ thống xử lý môi trường, quan trắc, lập báo cáo kỹ thuật, tư vấn môi trường và hỗ trợ đánh giá tác động.",
+      "source_scope": "program"
+    },
+    "7520207": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-ky-thuat-dien-tu-vien-thong/",
+      "curriculum": "Các lĩnh vực điện tử, viễn thông, vi mạch và hệ thống nhúng.",
+      "career": "Kỹ thuật điện tử, thiết kế vi mạch, mạng viễn thông, lập trình nhúng và tự động hóa.",
+      "source_scope": "program"
+    },
+    "7520402": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-ky-thuat-hat-nhan/",
+      "curriculum": "Ứng dụng khoa học và kỹ thuật hạt nhân.",
+      "career": "Định hướng nghiên cứu và ứng dụng hạt nhân, đo lường và an toàn bức xạ, công nghệ hạt nhân trong công nghiệp và y học; công việc chuyên ngành có thể cần chứng chỉ hoặc đào tạo thêm.",
+      "source_scope": "faculty"
+    },
+    "7520403": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-vat-ly-y-khoa/",
+      "curriculum": "Ứng dụng vật lý trong y học và thiết bị y tế.",
+      "career": "Hướng kỹ thuật chẩn đoán hình ảnh, xạ trị, đo liều và an toàn bức xạ; nghiên cứu thiết bị y sinh. Không đồng nghĩa với bằng bác sĩ hoặc quyền hành nghề lâm sàng.",
+      "source_scope": "faculty"
+    },
+    "7520501": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-ky-thuat-dia-chat/",
+      "curriculum": "Ứng dụng địa chất vào khảo sát và giải quyết vấn đề kỹ thuật công trình.",
+      "career": "Khảo sát địa chất công trình, tư vấn địa kỹ thuật, thiết kế và thi công địa kỹ thuật, nghiên cứu và quản lý dự án.",
+      "source_scope": "program"
+    },
+    "7850101": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-quan-ly-tai-nguyen-va-moi-truong/",
+      "curriculum": "Quản lý tài nguyên, phân tích môi trường và hỗ trợ ra quyết định.",
+      "career": "Quản lý tài nguyên môi trường, quan trắc, phân tích dữ liệu, tư vấn và nghiên cứu chính sách môi trường.",
+      "source_scope": "program"
     },
     "7480201_DKD": {
       "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-thong-tin-chuong-trinh-tang-cuong-tieng-anh/",
       "curriculum": "Nền tảng khoa học và CNTT, hướng tới phát triển giải pháp phần mềm và hệ thống máy tính.",
-      "career": "Có các hướng phát triển phần mềm, quản trị hệ thống và bảo mật mạng."
+      "career": "Có các hướng phát triển phần mềm, quản trị hệ thống và bảo mật mạng.",
+      "source_scope": "program"
     },
     "7480201_NN": {
       "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-may-tinh-va-cong-nghe-thong-tin/",
       "curriculum": "Nhóm tuyển sinh bao gồm các hướng CNTT, khoa học máy tính, kỹ thuật phần mềm và hệ thống thông tin.",
-      "career": "Các hướng nghề nghiệp trong nhóm gồm phát triển phần mềm, hệ thống thông tin, khoa học dữ liệu và bảo mật; tùy ngành/chuyên ngành lựa chọn."
+      "career": "Các hướng nghề nghiệp trong nhóm gồm phát triển phần mềm, hệ thống thông tin, khoa học dữ liệu và bảo mật; tùy ngành/chuyên ngành lựa chọn.",
+      "source_scope": "program"
+    },
+    "7440102_NN": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-vat-ly-hoc-cong-nghe-vat-ly-dien-tu-va-tin-hoc-cong-nghe-ban-dan/",
+      "curriculum": "Nhóm gồm Vật lý học và Công nghệ vật lý điện tử và tin học; các hướng vật lý, quang học, vật liệu, linh kiện, hệ nhúng và robot tùy ngành.",
+      "career": "Vật lý học: nghiên cứu, đo lường và mô phỏng; Công nghệ vật lý điện tử và tin học: điện tử, hệ nhúng, IoT, tự động hóa, linh kiện bán dẫn. Giảng dạy hoặc công việc chuyên môn có thể cần điều kiện bổ sung.",
+      "source_scope": "group"
+    },
+    "74401a1": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-ban-dan-chuong-trinh-cu-nhan-tai-nang/",
+      "curriculum": "Định hướng tham khảo về vật liệu, linh kiện và công nghệ bán dẫn; trang nguồn giới thiệu chương trình tài năng liên quan, không phải khung đào tạo chính xác của mã tuyển sinh này.",
+      "career": "Nghiên cứu vật liệu bán dẫn, linh kiện điện tử, quang điện tử và quy trình công nghệ; nguồn tham khảo thuộc ngành/chương trình liên quan.",
+      "source_scope": "related"
+    },
+    "7440201_NN": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-dia-chat-hoc-kinh-te-dat-dai/",
+      "curriculum": "Hai ngành: Địa chất học và Kinh tế đất đai.",
+      "career": "Địa chất học: khảo sát, nghiên cứu tài nguyên và địa chất; Kinh tế đất đai: định giá đất, bất động sản, quản lý đất đai, nghiên cứu quy hoạch.",
+      "source_scope": "group"
+    },
+    "7460101_NN": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-toan-hoc-toan-ung-dung-toan-tin/",
+      "curriculum": "Gồm Toán học, Toán ứng dụng và Toán tin.",
+      "career": "Toán học: nghiên cứu, giảng dạy; Toán ứng dụng: mô phỏng, tối ưu, tài chính định lượng và quản trị rủi ro; Toán tin: tính toán, phần mềm và dữ liệu. Một số vị trí yêu cầu chứng chỉ hoặc đào tạo thêm.",
+      "source_scope": "group"
+    },
+    "7460108_NN": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-khoa-hoc-du-lieu-thong-ke/",
+      "curriculum": "Gồm Khoa học dữ liệu và Thống kê, tập trung phương pháp phân tích và xử lý dữ liệu.",
+      "career": "Khoa học dữ liệu: phân tích và khai thác dữ liệu, nghiên cứu; Thống kê: phân tích thị trường, tài chính, y tế, kiểm soát chất lượng và quản trị rủi ro.",
+      "source_scope": "group"
+    },
+    "7480101_TT": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-khoa-hoc-may-tinh-chuong-trinh-tien-tien/",
+      "curriculum": "Chương trình tiên tiến Khoa học máy tính, nền tảng khoa học máy tính và công nghệ thông tin.",
+      "career": "Phát triển phần mềm, hệ thống máy tính, mạng và bảo mật; nghiên cứu khoa học máy tính hoặc đào tạo chuyên môn.",
+      "source_scope": "program"
+    },
+    "7510401_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-ky-thuat-hoa-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Ứng dụng hóa học và kỹ thuật vào các quá trình, sản phẩm công nghiệp.",
+      "career": "Nghiên cứu phát triển sản phẩm hóa học, phân tích kiểm nghiệm, quản lý chất lượng, ứng dụng trong sản xuất và môi trường.",
+      "source_scope": "program"
+    },
+    "75202a1": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-thiet-ke-vi-mach/",
+      "curriculum": "Định hướng kỹ thuật thiết kế vi mạch và các hệ thống điện tử.",
+      "career": "Thiết kế vi mạch, điện tử ứng dụng, hệ nhúng, tự động hóa và các doanh nghiệp công nghệ bán dẫn.",
+      "source_scope": "program"
+    },
+    "7420101_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-sinh-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Sinh học tăng cường tiếng Anh; trang chương trình nêu 50–60% số tín chỉ học bằng tiếng Anh.",
+      "career": "Các hướng tham khảo gồm nghiên cứu sinh học, phát triển sản phẩm, kiểm soát chất lượng và bảo tồn thiên nhiên.",
+      "source_scope": "faculty"
+    },
+    "7420201_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-sinh-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Công nghệ sinh học tăng cường tiếng Anh, phát triển trên nền chương trình chuẩn.",
+      "career": "Nghiên cứu và phát triển sản phẩm sinh học, kiểm soát chất lượng trong thực phẩm, mỹ phẩm, dược phẩm; nghiên cứu tại viện và phòng thí nghiệm.",
+      "source_scope": "faculty"
+    },
+    "7440102_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-vat-ly-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Vật lý học tăng cường tiếng Anh.",
+      "career": "Nghiên cứu, đo lường, mô phỏng vật lý; hướng công nghệ quang điện tử, vật liệu, điện tử và năng lượng tùy chuyên môn.",
+      "source_scope": "faculty"
+    },
+    "7440107_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-vat-ly-dien-tu-va-tin-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Công nghệ vật lý điện tử và tin học tăng cường tiếng Anh; hướng linh kiện, hệ nhúng, IoT và robot.",
+      "career": "Điện tử, linh kiện bán dẫn, hệ nhúng, IoT và tự động hóa; nghiên cứu và phát triển hệ thống thông minh.",
+      "source_scope": "faculty"
+    },
+    "7440112_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-hoa-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Hóa học tăng cường tiếng Anh, nền tảng nghiên cứu và thực nghiệm hóa học.",
+      "career": "Nghiên cứu phát triển, kiểm nghiệm và quản lý chất lượng hóa chất, thực phẩm, dược phẩm, vật liệu; nghiên cứu hoặc giảng dạy hóa học.",
+      "source_scope": "related"
+    },
+    "7440122_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-khoa-hoc-vat-lieu-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Khoa học vật liệu tăng cường tiếng Anh.",
+      "career": "Nghiên cứu phát triển vật liệu polymer, composite, gốm, kim loại và bán dẫn; phân tích, thử nghiệm vật liệu.",
+      "source_scope": "related"
+    },
+    "7440228_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-hai-duong-hoc-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Hải dương học tăng cường tiếng Anh; hướng chuyên môn biển và khí quyển.",
+      "career": "Hướng tham khảo từ nội dung đào tạo: khảo sát biển, phân tích dữ liệu đại dương, dự báo khí tượng thủy văn, nghiên cứu khí hậu và môi trường biển.",
+      "source_scope": "curriculum_inference"
+    },
+    "7440301_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-khoa-hoc-moi-truong-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Khoa học môi trường tăng cường tiếng Anh.",
+      "career": "Quan trắc, lấy mẫu, tư vấn môi trường, đánh giá tác động môi trường, nghiên cứu khí hậu và chính sách tài nguyên.",
+      "source_scope": "related"
+    },
+    "7460112_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-toan-hoc-toan-ung-dung-toan-tin/",
+      "curriculum": "Toán ứng dụng tăng cường tiếng Anh; tham khảo mô tả chuyên ngành Toán ứng dụng từ nguồn nhóm ngành, chưa có khung riêng.",
+      "career": "Mô hình hóa, tính toán số, tối ưu, tài chính định lượng và quản trị rủi ro tùy hướng học.",
+      "source_scope": "related"
+    },
+    "7460117_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-toan-hoc-toan-ung-dung-toan-tin/",
+      "curriculum": "Toán tin tăng cường tiếng Anh; tham khảo nội dung Toán tin từ nguồn nhóm ngành, chưa có khung riêng.",
+      "career": "Tính toán, lập trình, khoa học dữ liệu và nghiên cứu phát triển trong doanh nghiệp công nghệ.",
+      "source_scope": "related"
+    },
+    "7460108_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-khoa-hoc-du-lieu-thong-ke/",
+      "curriculum": "Khoa học dữ liệu tăng cường tiếng Anh; mô tả tham khảo từ ngành Khoa học dữ liệu trong nhóm.",
+      "career": "Phân tích và xử lý dữ liệu, khai thác dữ liệu phục vụ kinh doanh hoặc nghiên cứu.",
+      "source_scope": "related"
+    },
+    "7510402_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-vat-lieu-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Công nghệ vật liệu tăng cường tiếng Anh, ứng dụng mô phỏng và công cụ số vào vật liệu.",
+      "career": "Kỹ thuật sản xuất vật liệu, kiểm soát chất lượng, phát triển vật liệu và phân tích dữ liệu vật liệu.",
+      "source_scope": "program"
+    },
+    "7520207_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-ky-thuat-dien-tu-vien-thong-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Kỹ thuật điện tử – viễn thông tăng cường tiếng Anh.",
+      "career": "Kỹ thuật điện tử, thiết kế vi mạch, mạng viễn thông, lập trình nhúng và tự động hóa.",
+      "source_scope": "related"
+    },
+    "7520403_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-vat-ly-y-khoa-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Vật lý y khoa tăng cường tiếng Anh, có học phần chuyên ngành bằng tiếng Anh.",
+      "career": "Hướng kỹ thuật chẩn đoán hình ảnh, xạ trị, đo liều và an toàn bức xạ; nghiên cứu thiết bị y sinh. Không đồng nghĩa với bằng bác sĩ hoặc quyền hành nghề lâm sàng.",
+      "source_scope": "faculty"
     }
   }
 }

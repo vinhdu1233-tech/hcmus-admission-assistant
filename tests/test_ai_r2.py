@@ -33,7 +33,7 @@ def test_knowledge_answers(q,expected,url):
     assert any(url in x["url"] for x in result["sources"])
 
 def test_unknown_score_and_future_year_not_guessed():
-    assert route("Điểm chuẩn ngành Sinh học năm 2026?",None)["status"]=="insufficient_evidence"
+    assert route("Điểm chuẩn ngành Sinh học năm 2030?",None)["status"]=="insufficient_evidence"
     assert route("Học phí ngành Trí tuệ nhân tạo năm 2027?",None)["status"]=="insufficient_evidence"
 
 def test_compound_exact_source():
@@ -42,7 +42,13 @@ def test_compound_exact_source():
     assert all(x in r["answer"] for x in ("Có","A01","40.500.000","28.68/30"))
     assert len(r["sources"])>=3
 
-def test_partial_compound_never_fabricates_missing_score():
+def test_partial_compound_never_fabricates_missing_score(monkeypatch):
+    import copy
+    from src.assistant import knowledge
+    incomplete=copy.deepcopy(knowledge.bank())
+    for code in ("7420101","7420101_DKD"):
+        incomplete["cutoff"]["values"].pop(code)
+    monkeypatch.setattr(knowledge,"bank",lambda:incomplete)
     r=route("Học phí và điểm chuẩn ngành Sinh học năm 2026?",None)
     assert "38.600.000" in r["answer"] and "chưa nhập điểm chuẩn" in r["answer"]
 

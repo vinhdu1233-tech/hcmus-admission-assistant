@@ -32,7 +32,7 @@ def test_membership_matrix(combo):
 
 @pytest.mark.parametrize("q",[
     "Học phí ngành Sinh học năm 2030 là bao nhiêu?",
-    "Điểm chuẩn ngành Sinh học năm 2026?",
+    "Điểm chuẩn ngành Sinh học năm 2030?",
     "Có học bổng không năm 2030?",
     "Ngành An toàn thông tin có tuyển năm 2026 không?",
     "Ngành mã 9999999 năm 2026",
