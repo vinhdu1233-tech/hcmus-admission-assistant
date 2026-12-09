@@ -73,3 +73,72 @@ def test_publication_inbox_and_targeted_proposals(env):
     assert len(other.get("/product/calendar/notices").json()["items"])==2
     uid=s.get("/product/auth/me").json()["user"]["id"]
     assert other.get("/product/calendar/checklist?year=0&account_id="+str(uid)).status_code==409
+
+
+def test_ai_context_db_restart_and_f3_owner_isolation(env,monkeypatch):
+    from src.assistant.conversation import conversation_manager
+    monkeypatch.setenv("REQUIRE_ACCOUNT_CHAT","1")
+    a=client();b=client();register(a,env);register(b,env,"second@example.test","second")
+    login(a);login(b,"second")
+    uid=a.get("/product/auth/me").json()["user"]["id"]
+    tid=call(a,"/chat/threads",{}).json()["id"]
+    other=call(b,"/chat/threads",{}).json()["id"]
+    def ask(c,thread,msg):
+        r=c.post("/chat",json={"message":msg,"thread_id":thread})
+        assert r.status_code==200,r.text
+        return r.json()
+    assert "7480107" in ask(a,tid,"Ngành Trí tuệ nhân tạo năm 2026")["answer"]
+    conversation_manager.clear("account:"+str(uid)+":"+tid)
+    assert "7480107" in ask(a,tid,"Ngành này xét tổ hợp nào?")["answer"]
+    assert ask(b,other,"Ngành này xét tổ hợp nào?")["status"]=="clarification_needed"
+    assert a.put("/product/calendar/checklist",json={"year":2026,"method":"1a","path":"","tasks":[{"id":"private","title":"PRIVATE-A-TASK","done":False}]}).status_code==200
+    assert "PRIVATE-A-TASK" in ask(a,tid,"Checklist của tôi còn việc gì?")["answer"]
+    assert "PRIVATE-A-TASK" not in ask(b,other,"Checklist của tôi còn việc gì?")["answer"]
+    assert "2026" in ask(a,tid,"Lịch tuyển sinh năm 2026")["answer"]
+    assert ask(a,tid,"Lịch tuyển sinh năm 2030")["status"]=="insufficient_evidence"
+
+def test_ai_reminder_explicit_confirm_cancel_and_ownership(env,monkeypatch):
+    from datetime import datetime,timezone,timedelta
+    monkeypatch.setenv("REQUIRE_ACCOUNT_CHAT","1")
+    a=client();b=client();register(a,env);register(b,env,"second@example.test","second")
+    login(a);login(b,"second")
+    uid=a.get("/product/auth/me").json()["user"]["id"]
+    tid=call(a,"/chat/threads",{}).json()["id"]
+    other=call(b,"/chat/threads",{}).json()["id"]
+    start=datetime.now(timezone.utc)+timedelta(days=10);end=start+timedelta(days=1)
+    r=call(a,"/calendar/personal",{"title":"PRIVATE-A-EVENT","start":start.isoformat(),"end":end.isoformat()})
+    assert r.status_code==200,r.text
+    eid=r.json()["id"]
+    def ask(c,thread,msg):
+        r=c.post("/chat",json={"message":msg,"thread_id":thread})
+        assert r.status_code==200,r.text
+        return r.json()
+    q="Nhắc tôi trước 4 ngày khi kết thúc sự kiện PRIVATE-A-EVENT"
+    assert "Chưa lưu" in ask(a,tid,q)["answer"]
+    with db() as c:assert not c.execute("SELECT 1 FROM reminders WHERE event_id=?",(eid,)).fetchone()
+    assert ask(b,other,q)["status"]=="clarification_needed"
+    assert ask(b,other,"Xác nhận lời nhắc")["status"]=="clarification_needed"
+    assert "Đã hủy" in ask(a,tid,"Hủy lời nhắc")["answer"]
+    assert ask(a,tid,"Xác nhận lời nhắc")["status"]=="clarification_needed"
+    ask(a,tid,q)
+    assert "Đã lưu" in ask(a,tid,"Xác nhận lời nhắc")["answer"]
+    assert ask(a,tid,"Xác nhận lời nhắc")["status"]=="clarification_needed"
+    with db() as c:
+        rows=c.execute("SELECT user_id,edge,days_before FROM reminders WHERE event_id=?",(eid,)).fetchall()
+        assert [tuple(r) for r in rows]==[(uid,"end",4)]
+    assert "PRIVATE-A-EVENT" not in ask(b,other,"Lịch cá nhân của tôi")["answer"]
+
+def test_ai_reminder_stale_revision_not_applied(env,monkeypatch):
+    from datetime import datetime,timezone,timedelta
+    monkeypatch.setenv("REQUIRE_ACCOUNT_CHAT","1")
+    a=client();register(a,env);login(a)
+    tid=call(a,"/chat/threads",{}).json()["id"]
+    start=datetime.now(timezone.utc)+timedelta(days=10)
+    payload={"title":"Revision Test","start":start.isoformat(),"end":(start+timedelta(days=1)).isoformat()}
+    eid=call(a,"/calendar/personal",payload).json()["id"]
+    def ask(msg):return a.post("/chat",json={"thread_id":tid,"message":msg}).json()
+    assert "Chưa lưu" in ask("Nhắc tôi trước 1 ngày khi bắt đầu sự kiện Revision Test")["answer"]
+    payload["start"]=(start+timedelta(hours=1)).isoformat()
+    assert a.put("/product/calendar/personal/"+eid,json=payload).status_code==200
+    assert ask("Xác nhận lời nhắc")["status"]=="clarification_needed"
+    with db() as c:assert not c.execute("SELECT 1 FROM reminders WHERE event_id=?",(eid,)).fetchone()

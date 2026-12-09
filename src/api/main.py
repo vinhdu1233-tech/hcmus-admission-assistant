@@ -4,7 +4,7 @@ Major exploration uses verified retrieval and optional AI explanations.
 from __future__ import annotations
 from typing import Annotated, Literal
 import time, os, json, threading
-from src.assistant.planning_tools import planning_answer
+from src.assistant.planning_tools import planning_answer, reminder_action
 # Striped locks serialize turns for the same authenticated thread in this process.
 _turn_locks=[threading.Lock() for _ in range(64)]
 from src.product_auth import require_user, error
@@ -78,10 +78,14 @@ def chat(request:ChatRequest, http_request:Request):
             with _turn_locks[hash(key)%len(_turn_locks)]:
                 with db() as c:
                     saved=owned_thread(c,uid,thread)["context_json"]
-                conversation_manager.restore_state(key,json.loads(saved))
-                tool_result=planning_answer(msg,request.admission_year,uid)
+                state=json.loads(saved)
+                conversation_manager.restore_state(key,state)
+                tool_result,pending=reminder_action(msg,request.admission_year,uid,state.get('pending_reminder'))
+                if tool_result is None:tool_result=planning_answer(msg,request.admission_year,uid)
                 result=ChatResponse(**(tool_result if tool_result is not None else conversation_manager.answer(msg,request.admission_year,key)))
-                store_turn(uid,thread,msg,result.model_dump(),conversation_manager.export_state(key))
+                state=conversation_manager.export_state(key)
+                if pending is not None:state['pending_reminder']=pending
+                store_turn(uid,thread,msg,result.model_dump(),state)
         else:
             result=ChatResponse(**conversation_manager.answer(msg,request.admission_year,str(request.conversation_id) if request.conversation_id is not None else None))
         record_question(http_request,msg,result,(time.perf_counter()-started)*1000)

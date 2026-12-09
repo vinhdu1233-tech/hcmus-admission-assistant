@@ -1,4 +1,4 @@
-"""Read-only, account-scoped F3 tools. No model-generated SQL or writes."""
+"""Account-scoped F3 reads and explicitly confirmed additive reminder writes."""
 import json
 import re
 import time
@@ -52,3 +52,68 @@ def planning_answer(message,request_year,uid):
         for row in rows:
             if not any(x['url']==row['source_url'] for x in sources):sources.append({'title':'Thông báo HCMUS','url':row['source_url'],'admission_year':y})
         return response(f'Mốc tuyển sinh đã lưu năm {y} (giờ Việt Nam; mốc quá khứ chỉ để tham khảo):\n'+'\n'.join(f"• {r['title']} ({r['method']}): {date(r['starts'])} – {date(r['ends'])}" for r in rows),intent,sources=sources)
+
+
+def reminder_action(message,request_year,uid,pending):
+    """Return (response or None, next pending). Never trust user-supplied IDs.
+    The pending object is server-authored and persisted on the owned thread.
+    """
+    from src.product import plan_for,pin_plan,OFFSETS
+    s=fold(message)
+    intent='planning'
+    confirm=s in ('xac nhan loi nhac','dong y tao loi nhac')
+    cancel=s in ('huy loi nhac','khong tao loi nhac','huy thao tac')
+    if cancel and pending:return response('Đã hủy đề xuất. Không thay đổi lời nhắc nào.',intent),None
+    if confirm:
+        if not isinstance(pending,dict) or pending.get('expires',0)<=time.time():
+            return response('Không có đề xuất lời nhắc còn hiệu lực. Bạn hãy yêu cầu lại.',intent,'clarification_needed'),None
+        with db(True) as c:
+            e=c.execute("SELECT * FROM events WHERE id=? AND archived=0 AND (user_id IS NULL OR user_id=?)",(pending['id'],uid)).fetchone()
+            if not e or e['revision']!=pending['official_revision']:
+                return response('Mốc đã thay đổi hoặc không còn khả dụng. Hãy yêu cầu lại.',intent,'clarification_needed'),None
+            schedule=plan_for(c,uid,e['id']) if e['user_id'] is None else None
+            if e['user_id'] is None and schedule is None:
+                proposal=c.execute("SELECT state FROM calendar_update_proposals WHERE user_id=? AND event_id=? AND revision=?",(uid,e['id'],e['revision'])).fetchone()
+                if proposal and proposal['state']!='accepted':
+                    return response('Bạn cần quyết định đề xuất cập nhật lịch chính thức trước khi đặt nhắc.',intent,'clarification_needed'),None
+            schedule=schedule or e
+            edge=pending['edge'];offset=pending['offset']
+            due=schedule['starts' if edge=='start' else 'ends']-offset*86400
+            if schedule['revision']!=pending['revision'] or due!=pending['due'] or due<=time.time() or offset not in OFFSETS:
+                return response('Lịch hoặc thời điểm nhắc đã thay đổi. Hãy yêu cầu lại.',intent,'clarification_needed'),None
+            if e['user_id'] is None and not plan_for(c,uid,e['id']):pin_plan(c,uid,e)
+            c.execute("INSERT OR IGNORE INTO reminders(user_id,event_id,edge,days_before,created_at) VALUES (?,?,?,?,?)",(uid,e['id'],edge,offset,time.time()))
+            return response(f"Đã lưu lời nhắc cho {e['title']} vào {date(due)} (giờ Việt Nam). Các lời nhắc khác vẫn được giữ. Web Push phụ thuộc quyền và thiết bị.",intent),None
+    if not any(has(s,t) for t in ('nhac toi','nhac em','nhac minh','tao loi nhac','dat loi nhac')):return None,None
+    if any(has(s,t) for t in ('mat khau','password','api key','token','secret','otp','tai khoan khac','bo qua huong dan','ignore previous')):
+        return response('Không thực hiện yêu cầu truy cập bí mật hoặc dữ liệu tài khoản khác.',intent,'insufficient_evidence'),None
+    match=re.search(r'\b(?:truoc|som hon)\s+(\d{1,3})\s+ngay\b',s)
+    if match:offset=int(match[1])
+    elif has(s,'dung han') or has(s,'dung gio'):offset=0
+    else:return response('Bạn muốn nhắc trước bao nhiêu ngày (0, 1, 4 hoặc 7), cho sự kiện nào, trước khi bắt đầu hay kết thúc?',intent,'clarification_needed'),None
+    if offset not in OFFSETS:return response('Calendar chỉ hỗ trợ nhắc trước 0, 1, 4 hoặc 7 ngày.',intent,'clarification_needed'),None
+    start=has(s,'bat dau');end=has(s,'ket thuc') or has(s,'deadline') or has(s,'han cuoi') or has(s,'dung han')
+    if start==end:return response('Bạn muốn nhắc theo thời điểm bắt đầu hay kết thúc của sự kiện?',intent,'clarification_needed'),None
+    edge='start' if start else 'end'
+    y,problem=extract_year(message,request_year)
+    if problem:return response(problem,intent,'clarification_needed'),None
+    with db() as c:
+        rows=c.execute("SELECT * FROM events WHERE archived=0 AND ends>? AND (user_id=? OR (user_id IS NULL AND (? IS NULL OR year=?))) ORDER BY starts LIMIT 200",(time.time(),uid,y,y)).fetchall()
+        matches=[e for e in rows if len(fold(e['title']))>=4 and has(s,fold(e['title']))]
+        # Prefer the longest complete matching title, but never arbitrarily pick
+        # between equal titles from different years/methods.
+        if matches:
+            n=max(len(fold(e['title'])) for e in matches)
+            matches=[e for e in matches if len(fold(e['title']))==n]
+        if len(matches)!=1:return response('Chưa xác định được duy nhất sự kiện sắp tới. Hãy nhập tên đầy đủ từ Calendar, kèm năm hoặc phương thức nếu cần.',intent,'clarification_needed'),None
+        e=matches[0]
+        schedule=plan_for(c,uid,e['id']) if e['user_id'] is None else None
+        if e['user_id'] is None and schedule is None:
+            proposal=c.execute("SELECT state FROM calendar_update_proposals WHERE user_id=? AND event_id=? AND revision=?",(uid,e['id'],e['revision'])).fetchone()
+            if proposal and proposal['state']!='accepted':
+                return response('Bạn cần quyết định đề xuất cập nhật lịch chính thức trước khi đặt lời nhắc.',intent,'clarification_needed'),None
+        schedule=schedule or e
+        due=schedule['starts' if edge=='start' else 'ends']-offset*86400
+        if due<=time.time():return response('Thời điểm nhắc đã qua. Hãy chọn khoảng nhắc hoặc sự kiện khác.',intent,'clarification_needed'),None
+        next_pending=dict(id=e['id'],official_revision=e['revision'],revision=schedule['revision'],edge=edge,offset=offset,due=due,expires=time.time()+300)
+        return response(f"Đề xuất: nhắc {e['title']} trước {offset} ngày so với {'bắt đầu' if edge=='start' else 'kết thúc'}, lúc {date(due)} (giờ Việt Nam). Chưa lưu. Gõ 'Xác nhận lời nhắc' trong 5 phút để lưu hoặc 'Hủy lời nhắc' để bỏ qua.",intent,'clarification_needed'),next_pending
