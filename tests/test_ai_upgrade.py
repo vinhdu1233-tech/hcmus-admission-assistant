@@ -31,9 +31,9 @@ def test_membership_matrix(combo):
         assert grade({"kind":"yes","expected":want},answer,PROGRAMS),(q,answer)
 
 @pytest.mark.parametrize("q",[
-    "Học phí ngành Sinh học năm 2026 là bao nhiêu?",
-    "Điểm chuẩn ngành CNTT năm 2026?",
-    "Có học bổng không năm 2026?",
+    "Học phí ngành Sinh học năm 2030 là bao nhiêu?",
+    "Điểm chuẩn ngành Sinh học năm 2026?",
+    "Có học bổng không năm 2030?",
     "Ngành An toàn thông tin có tuyển năm 2026 không?",
     "Ngành mã 9999999 năm 2026",
     "Ngành Sinh học chất lượng cao năm 2026?",

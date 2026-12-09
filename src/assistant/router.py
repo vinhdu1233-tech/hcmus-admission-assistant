@@ -8,6 +8,8 @@ from src.assistant.retrieval import retrieve_majors
 from src.assistant.ai import explain_with_ai
 from src.assistant.admission_query import combinations, count_request, query_operation, normalize_aliases, has
 from src.assistant.local_nlu import semantic_intent
+from src.assistant.knowledge import knowledge_answer, facet
+from src.assistant.conversation_engine import natural_response, compound_answer, constrained_recommendation
 
 PORTAL = 'https://tuyensinh.hcmus.edu.vn/'
 PUBLISHED_2026_PROGRAM_COUNT = 39
@@ -73,15 +75,25 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
     clean=normalized(message)
     if re.search(r'api\s*key|password|secret|token|mat khau',clean):
         return response('Mình không thể cung cấp API key, mật khẩu hay dữ liệu riêng tư.', 'unknown')
+    if focus_query is None and candidates_override is None:
+        combined=constrained_recommendation(message,y) or compound_answer(message,y)
+        if combined is not None:return combined
     if intent=='unknown' and clean.strip(' !?.') in ('xin chao','chao','chao ban','hello','hi','ban la ai','ban co the giup gi cho toi','cam on','cam on ban','tam biet'):
-        return response('Chào bạn! Mình là HCMUS Guide, hỗ trợ tra cứu tuyển sinh, khám phá ngành và lập kế hoạch. Bạn muốn tìm hiểu điều gì?' if not any(x in clean for x in ('cam on','tam biet')) else 'Rất vui được hỗ trợ bạn. Chúc bạn chuẩn bị tuyển sinh thật tốt!',intent)
-    if intent=='unknown':intent=semantic_intent(message)
+        fallback='Chào bạn! Mình là HCMUS Guide, hỗ trợ tra cứu tuyển sinh, khám phá ngành và lập kế hoạch. Bạn muốn tìm hiểu điều gì?' if not any(x in clean for x in ('cam on','tam biet')) else 'Rất vui được hỗ trợ bạn. Chúc bạn chuẩn bị tuyển sinh thật tốt!'
+        return response(natural_response(message) or fallback,intent)
+    if intent=='unknown':
+        conversational=natural_response(message)
+        if conversational:return response(conversational,'conversation')
+        intent=semantic_intent(message)
+    if facet(message) and intent!='major_exploration':
+        fact=knowledge_answer(message,y)
+        if fact is not None:return fact
     if intent=='unsupported_fact':
         return response('Mình chưa có dữ liệu được xác minh cho thông tin cụ thể này. Bạn có thể đối chiếu thông báo chính thức của HCMUS tại '+PORTAL,intent,'insufficient_evidence')
     if intent=='planning':
         return response('Bạn có thể mở Checklist hoặc Lịch tuyển sinh để xem kế hoạch và mốc đã xác minh. Mình chưa có đủ thông tin để xác nhận yêu cầu cụ thể này.',intent,'clarification_needed')
     if intent=='study_guidance':
-        return response('Bạn có thể ôn kiến thức nền tảng, luyện tự học và đọc chương trình đào tạo. Đây là lời khuyên chung, không phải chính sách HCMUS.',intent)
+        return response(natural_response(message) or 'Bạn có thể ôn kiến thức nền tảng, luyện tự học và đọc chương trình đào tạo. Đây là lời khuyên chung, không phải chính sách HCMUS.',intent)
     if intent=='tuition_lookup':
         if y is None:
             return response('Bạn muốn hỏi học phí của năm tuyển sinh hoặc năm học nào?',intent,'clarification_needed')

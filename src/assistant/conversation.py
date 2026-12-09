@@ -10,7 +10,8 @@ import re
 import threading
 import time
 import unicodedata
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
+from src.assistant.knowledge import facet, knowledge_answer
 from typing import Callable
 
 from src.assistant.router import detect_intent, extract_year, route
@@ -22,7 +23,7 @@ from src.assistant.dialogue import (Decision, contextual_major_search, decide_ru
 
 YEAR_REQUIRED = frozenset({
     "major_filter", "admission_lookup", "admission_methods",
-    "major_exploration", "tuition_lookup",
+    "major_exploration", "tuition_lookup", "knowledge_lookup", "compound",
 })
 RESET_COMMANDS = frozenset({
     "bat dau lai", "hoi moi", "xoa ngu canh", "quen cau hoi cu",
@@ -117,6 +118,7 @@ class Context:
     last_names: tuple[str, ...] = ()
     followup_prompt: str = ""
     lookup_codes: tuple[str, ...] = ()
+    preferences: tuple[str, ...] = ()
     updated_at: float = 0.0
 
 
@@ -162,11 +164,33 @@ class ConversationManager:
             self.clear(session_id)
             return
         allowed={k:v for k,v in data.items() if k in Context.__dataclass_fields__ and k!="updated_at"}
-        for k in ("lookup_codes","last_codes","last_names"):
+        for k in ("lookup_codes","last_codes","last_names","preferences"):
             if k in allowed:allowed[k]=tuple(allowed[k])
         self._put(session_id,Context(**allowed,updated_at=self.clock()))
 
-    def answer(self, message: str, year: int | None,
+    def answer(self, message: str, year: int | None, session_id: str | None) -> dict:
+        if session_id is None:return route(message,year)
+        previous=self._get(session_id)
+        simple=_fold(message).strip(" ?!.")
+        if simple in ("quen so thich","xoa so thich","dung ghi nho so thich"):
+            self._put(session_id,replace(previous,preferences=(),interest_seed="",updated_at=self.clock()))
+            return {"answer":"Mình đã xóa phần sở thích ghi nhớ trong cuộc trò chuyện này. Lịch sử chat vẫn được giữ.","intent":"conversation","status":"answered","sources":[]}
+        if simple in ("toi thich gi","em thich gi","ban nho gi ve toi","ban con nho so thich cua toi khong","so thich cua toi la gi"):
+            return {"answer":("Sở thích bạn đã chia sẻ trong cuộc trò chuyện: "+"; ".join(previous.preferences)) if previous.preferences else "Bạn chưa chia sẻ sở thích học tập để mình ghi nhớ trong cuộc trò chuyện này.","intent":"conversation","status":"answered","sources":[]}
+        result=self._answer(message,year,session_id)
+        if simple in RESET_COMMANDS:return result
+        current=self._get(session_id)
+        prefs=list(previous.preferences)
+        # Store bounded study-preference statements only; no credentials, IDs or raw transcript.
+        if not re.search(r'password|mat khau|secret|token|otp|cccd|can cuoc|api\s*key|@|\d{5,}',simple) and len(message)<=250:
+            if re.match(r'^(?:em|minh|toi) (?:thich|khong thich|dam me|quan tam den|muon lam|muon hoc ve)\b',simple):
+                if re.match(r'^(?:em|minh|toi) khong thich\b',simple):
+                    prefs=[p for p in prefs if _fold(p).replace("khong ","")!=simple.replace("khong ","")]
+                if message not in prefs:prefs.append(message)
+        self._put(session_id,replace(current,preferences=tuple(prefs[-6:]),updated_at=self.clock()))
+        return result
+
+    def _answer(self, message: str, year: int | None,
                session_id: str | None) -> dict:
         """Keep only the active question and a bounded shortlist per browser."""
         if session_id is None:
@@ -181,6 +205,17 @@ class ConversationManager:
             }
 
         previous = self._get(session_id)
+        # Resolve follow-up factual facets before an exploration follow-up can swallow them.
+        kind=facet(message)
+        if kind:
+            named,explicit=resolve_programs(message,all_majors(2026))
+            target=previous.lookup_codes or previous.last_codes
+            embedded,problem=extract_year(message,year)
+            if not explicit and target and not problem and len(message)<=180:
+                rows=[r for r in all_majors(2026) if r["code"] in target]
+                fact=knowledge_answer(message,embedded or previous.year,kind,rows)
+                fact.pop("_lookup_codes",None)
+                return fact
         year_reply = standalone_year(message)
         intent = detect_intent(message)
         original = message
@@ -207,7 +242,7 @@ class ConversationManager:
         elif previous.pending_year and previous.question and referring and not mentioned:
             original=previous.question+' '+message
             effective_year=year
-        elif previous.pending_year and intent == "unknown" and year is None and extract_year(message,None)[0] is None:
+        elif previous.pending_year and intent == "unknown" and year is None and extract_year(message,None)[0] is None and simple not in ("hi","hello","xin chao","chao ban","cam on","cam on ban","tam biet","ban la ai"):
             return {
                 "answer": "Bạn muốn tra cứu năm nào? Ví dụ: 2026.",
                 "intent": detect_intent(previous.question),
@@ -238,8 +273,9 @@ class ConversationManager:
                     previous.last_codes, decision,
                 )
             if decision.action == "tuition":
-                return route("Học phí của các ngành vừa gợi ý là bao nhiêu?",
-                             year if year is not None else previous.year)
+                fact=knowledge_answer("Học phí",year if year is not None else previous.year,"tuition",[r for r in all_majors(2026) if r["code"] in previous.last_codes])
+                fact.pop("_lookup_codes",None)
+                return fact
             if decision.action == "interest" and previous.awaiting_interest:
                 effective_year = year if year is not None else previous.year
                 if effective_year != 2026:
@@ -267,7 +303,7 @@ class ConversationManager:
                             re.sub(r"(?<!\d)20\d{2}(?!\d)", "", seed)[:220] +
                             ". Hãy giới thiệu ngành liên quan bằng thông tin có nguồn.")
                 interest_seed = seed
-            elif year is None and previous.year is not None and intent in YEAR_REQUIRED:
+            elif year is None and previous.year is not None and (intent in YEAR_REQUIRED or facet(message)):
                 # A standalone fresh question inherits the missing year only.
                 embedded_year, problem = extract_year(message, None)
                 if not problem and embedded_year is None:
@@ -301,7 +337,7 @@ class ConversationManager:
                 last_names=names,
                 followup_prompt=prompt, lookup_codes=lookup_codes, updated_at=self.clock(),
             ))
-        elif intent not in ("unknown","unsupported_fact","planning") and not previous.pending_year:
+        elif intent not in ("unknown","unsupported_fact","planning") and detected!="conversation" and not previous.pending_year:
             self.clear(session_id)
         return result
 

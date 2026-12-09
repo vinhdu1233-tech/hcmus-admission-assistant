@@ -86,9 +86,8 @@ def test_tuition_followup_does_not_invent_numbers():
         ask(client, sid, "Em thích Python và toán, nên chọn ngành nào năm 2026?")
         response = ask(client, sid, "còn học phí?")
     assert response["intent"] == "tuition_lookup"
-    assert response["status"] == "insufficient_evidence"
-    assert response["sources"] == []
-    assert "chưa có dữ liệu" in response["answer"].lower()
+    assert response["status"] == "answered"
+    assert any(s["url"]=="https://tuyensinh.hcmus.edu.vn/hoc-phi/" for s in response["sources"])
 
 
 def test_explicit_admission_question_is_not_forced_into_interest():

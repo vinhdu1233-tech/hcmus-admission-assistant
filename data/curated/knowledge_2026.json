@@ -1,0 +1,212 @@
+{
+  "reviewed_on": "2026-12-09",
+  "tuition": {
+    "year": 2026,
+    "academic_year": "2026–2027",
+    "url": "https://tuyensinh.hcmus.edu.vn/hoc-phi/",
+    "amounts_vnd": {
+      "7140103": [
+        35800000
+      ],
+      "7420101": [
+        38600000
+      ],
+      "7420201": [
+        38600000
+      ],
+      "7440112": [
+        38600000
+      ],
+      "7440122": [
+        38600000
+      ],
+      "7440228": [
+        32600000
+      ],
+      "7440301": [
+        32600000
+      ],
+      "7480107": [
+        40500000
+      ],
+      "7510402": [
+        40500000
+      ],
+      "7510406": [
+        32600000
+      ],
+      "7520207": [
+        40500000
+      ],
+      "7520402": [
+        32600000
+      ],
+      "7520403": [
+        37000000
+      ],
+      "7520501": [
+        32600000
+      ],
+      "7850101": [
+        32600000
+      ],
+      "7420101_DKD": [
+        54600000
+      ],
+      "7420201_DKD": [
+        54600000
+      ],
+      "7440102_DKD": [
+        50800000
+      ],
+      "7440107_DKD": [
+        50800000
+      ],
+      "74401a1": [
+        38600000
+      ],
+      "7440112_DKD": [
+        58900000
+      ],
+      "7440122_DKD": [
+        54600000
+      ],
+      "7440228_DKD": [
+        45000000
+      ],
+      "7440301_DKD": [
+        54600000
+      ],
+      "7460112_DKD": [
+        50800000
+      ],
+      "7460117_DKD": [
+        50800000
+      ],
+      "7460108_DKD": [
+        50800000
+      ],
+      "7480101_TT": [
+        70000000
+      ],
+      "7480201_DKD": [
+        49500000
+      ],
+      "7480201_NN": [
+        40500000
+      ],
+      "7510401_DKD": [
+        59800000
+      ],
+      "7510402_DKD": [
+        54600000
+      ],
+      "75202a1": [
+        40500000
+      ],
+      "7520207_DKD": [
+        49000000
+      ],
+      "7520403_DKD": [
+        50800000
+      ]
+    },
+    "group_components": {
+      "7440102_NN": [
+        [
+          "Vật lý học",
+          32600000
+        ],
+        [
+          "Công nghệ Vật lý điện tử và tin học",
+          38600000
+        ]
+      ],
+      "7440201_NN": [
+        [
+          "Địa chất học",
+          32600000
+        ],
+        [
+          "Kinh tế đất đai",
+          38600000
+        ]
+      ],
+      "7460101_NN": [
+        [
+          "Toán học",
+          40500000
+        ],
+        [
+          "Toán ứng dụng",
+          40500000
+        ],
+        [
+          "Toán tin",
+          40500000
+        ]
+      ],
+      "7460108_NN": [
+        [
+          "Khoa học dữ liệu",
+          40500000
+        ],
+        [
+          "Thống kê",
+          40500000
+        ]
+      ]
+    }
+  },
+  "cutoff": {
+    "year": 2026,
+    "method": "xét tuyển tổng hợp",
+    "scale": 30,
+    "published": "2026-08-10",
+    "url": "https://hcmus.edu.vn/truong-dai-hoc-khoa-hoc-tu-nhien-dhqg-hcm-cong-bo-diem-chuan-trung-tuyen-dai-hoc-chinh-quy-nam-2026/",
+    "range": [
+      21.5,
+      29.32
+    ],
+    "values": {
+      "7480107": 28.68,
+      "7480101_TT": 29.32,
+      "75202a1": 27.93,
+      "7460108_NN": 27.63,
+      "7460108_DKD": 27.48,
+      "74401a1": 27.34
+    }
+  },
+  "scholarship": {
+    "year": 2026,
+    "url": "https://tuyensinh.hcmus.edu.vn/hoc-bong/",
+    "summary": "Học bổng đầu vào xét theo thành tích tuyển sinh hoặc giải học sinh giỏi; có chính sách riêng cho chương trình tiên tiến, tăng cường tiếng Anh và một số ngành chiến lược. Mức hỗ trợ có thể là 50%, 75% hoặc 100% học phí thực đóng tùy diện; thời hạn và số suất khác nhau, không mặc nhiên được cấp."
+  },
+  "profiles": {
+    "7140103": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-giao-duc/",
+      "curriculum": "Định hướng thiết kế học liệu số, công nghệ hỗ trợ dạy học và phát triển ứng dụng giáo dục.",
+      "career": "Có thể tìm hiểu thiết kế nội dung học tập số, đào tạo STEM và phát triển giải pháp công nghệ giáo dục."
+    },
+    "7420101": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-sinh-hoc/",
+      "curriculum": "Cử nhân 4 năm bằng tiếng Việt; nền tảng sinh học và các hướng chuyên sâu như vi sinh, sinh hóa, di truyền phân tử, sinh thái.",
+      "career": "Các hướng tham khảo gồm nghiên cứu sinh học, phát triển sản phẩm, kiểm soát chất lượng và bảo tồn thiên nhiên."
+    },
+    "7480107": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-tri-tue-nhan-tao/",
+      "curriculum": "Chương trình cử nhân 4 năm, giảng dạy bằng tiếng Việt. Nội dung định hướng học máy, học sâu, xử lý ngôn ngữ và thị giác máy tính.",
+      "career": "Có thể tìm hiểu các hướng xây dựng thuật toán học máy, ứng dụng NLP, thị giác máy tính và nghiên cứu AI."
+    },
+    "7480201_DKD": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nganh-cong-nghe-thong-tin-chuong-trinh-tang-cuong-tieng-anh/",
+      "curriculum": "Nền tảng khoa học và CNTT, hướng tới phát triển giải pháp phần mềm và hệ thống máy tính.",
+      "career": "Có các hướng phát triển phần mềm, quản trị hệ thống và bảo mật mạng."
+    },
+    "7480201_NN": {
+      "url": "https://tuyensinh.hcmus.edu.vn/nhom-nganh-may-tinh-va-cong-nghe-thong-tin/",
+      "curriculum": "Nhóm tuyển sinh bao gồm các hướng CNTT, khoa học máy tính, kỹ thuật phần mềm và hệ thống thông tin.",
+      "career": "Các hướng nghề nghiệp trong nhóm gồm phát triển phần mềm, hệ thống thông tin, khoa học dữ liệu và bảo mật; tùy ngành/chuyên ngành lựa chọn."
+    }
+  }
+}
