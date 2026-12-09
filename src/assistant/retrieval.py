@@ -72,7 +72,7 @@ def query_terms(query: str) -> list[str]:
     return expanded
 
 
-def retrieve_majors(question: str, year: int, limit: int = 5) -> list[dict]:
+def retrieve_majors(question: str, year: int, limit: int = 5, *, allowed_codes=None) -> list[dict]:
     """BM25-like lexical rank on SQLite-backed names and editorial tags.
 
     Returns an empty list on no evidence, rather than inventing a recommendation.
@@ -94,6 +94,7 @@ def retrieve_majors(question: str, year: int, limit: int = 5) -> list[dict]:
     if not terms:
         return []
     rows = all_majors(year)
+    if allowed_codes is not None:rows=[r for r in rows if r["code"] in allowed_codes]
     if not rows:
         return []
 

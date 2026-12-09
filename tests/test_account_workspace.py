@@ -142,3 +142,23 @@ def test_ai_reminder_stale_revision_not_applied(env,monkeypatch):
     assert a.put("/product/calendar/personal/"+eid,json=payload).status_code==200
     assert ask("Xác nhận lời nhắc")["status"]=="clarification_needed"
     with db() as c:assert not c.execute("SELECT 1 FROM reminders WHERE event_id=?",(eid,)).fetchone()
+
+
+def test_ai_r2_preferences_persist_on_owned_thread(env,monkeypatch):
+    from src.assistant.conversation import conversation_manager
+    monkeypatch.setenv("REQUIRE_ACCOUNT_CHAT","1")
+    a=client();b=client();register(a,env);register(b,env,"second@example.test","second")
+    login(a);login(b,"second")
+    uid=a.get("/product/auth/me").json()["user"]["id"]
+    tid=call(a,"/chat/threads",{}).json()["id"]
+    other=call(b,"/chat/threads",{}).json()["id"]
+    def ask(c,thread,msg):
+        r=c.post("/chat",json={"thread_id":thread,"message":msg})
+        assert r.status_code==200,r.text
+        return r.json()
+    ask(a,tid,"Em thích lập trình năm 2026")
+    conversation_manager.clear("account:"+str(uid)+":"+tid)
+    assert "lập trình" in ask(a,tid,"Em thích gì?")["answer"]
+    assert "lập trình" not in ask(b,other,"Em thích gì?")["answer"]
+    ask(a,tid,"Quên sở thích")
+    assert "lập trình" not in ask(a,tid,"Em thích gì?")["answer"]

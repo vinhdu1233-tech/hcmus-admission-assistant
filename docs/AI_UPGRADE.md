@@ -31,3 +31,11 @@ Do not tune on a final holdout set. Create independent new paraphrases grouped b
 
 ## Remaining validation
 CI runs with the real admissions seed and disabled/mocked LLM. Real Qwen/BGE inference quality, machine-specific latency, free-text hallucination rate, Windows and macOS browser acceptance, user study and independent holdout grading still require actual evaluation. No claim that 500/600 member scenarios passed.
+
+## AI-r2 / 1.3.0
+- Natural social/study replies use local Ollama JSON output with length and content guards, and deterministic fallback. No unrestricted open-domain agent.
+- Multi-facet questions combine validated admission operations and curated knowledge; recommendations apply combination and annual-fee filters before ranking.
+- Curated `knowledge_2026.json`: 39 admissions records linked to annual tuition (group-component rates distinguished), six 2026 aggregate cutoff scores from the official textual announcement, scholarship policy summary and five enriched program/career profiles. Other existing official profiles may be reused for curriculum summaries. No guarantee of full coverage of historical scores or detailed course-by-course curricula.
+- Controlled academic preference labels persist in the owned chat thread; negative preference corrections and explicit forget/reset supported. Preferences are thread-scoped and are not full transcript or cross-account memory.
+- In .env, set AI_NATURAL_CONVERSATION=1 alongside existing native Ollama flags. /api/config now reports 1.3.0 / ai-r2. Rebuild without deleting volume.
+- Local model responses still require physical-machine assessment. CI verifies structured data, regressions and mocked provider, not human conversational quality.

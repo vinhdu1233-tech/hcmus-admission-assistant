@@ -177,17 +177,32 @@ class ConversationManager:
             return {"answer":"Mình đã xóa phần sở thích ghi nhớ trong cuộc trò chuyện này. Lịch sử chat vẫn được giữ.","intent":"conversation","status":"answered","sources":[]}
         if simple in ("toi thich gi","em thich gi","ban nho gi ve toi","ban con nho so thich cua toi khong","so thich cua toi la gi"):
             return {"answer":("Sở thích bạn đã chia sẻ trong cuộc trò chuyện: "+"; ".join(previous.preferences)) if previous.preferences else "Bạn chưa chia sẻ sở thích học tập để mình ghi nhớ trong cuộc trò chuyện này.","intent":"conversation","status":"answered","sources":[]}
-        result=self._answer(message,year,session_id)
+        use_memory=any(has(normalize_aliases(message),p) for p in ("theo so thich cua toi","theo so thich cua em","dua tren so thich","dua vao so thich","dua tren nhung gi toi da noi"))
+        if use_memory and previous.preferences and not re.search(r'password|mat khau|secret|token|otp|cccd|api\s*key',simple):
+            positive=[p for p in previous.preferences if not p.startswith("Không thích ")]
+            negative=[p for p in previous.preferences if p.startswith("Không thích ")]
+            if positive:
+                query="Em thích "+", ".join(p.removeprefix("Thích ") for p in positive)+". "+message
+                if negative:query+=". Em "+", ".join(p.lower() for p in negative)
+                result=self._answer(query,year,session_id)
+            else:
+                result={"answer":"Mình nhớ những sở thích bạn muốn tránh, nhưng cần biết bạn thích học gì để gợi ý ngành.","intent":"major_exploration","status":"clarification_needed","sources":[]}
+        else:result=self._answer(message,year,session_id)
         if simple in RESET_COMMANDS:return result
         current=self._get(session_id)
         prefs=list(previous.preferences)
-        # Store bounded study-preference statements only; no credentials, IDs or raw transcript.
+        # Only retain controlled study topic labels, never the full raw message.
+        labels={"lap trinh":"lập trình","code":"lập trình","toan":"toán","thong ke":"thống kê","du lieu":"dữ liệu","sinh hoc":"sinh học","hoa hoc":"hóa học","vat ly":"vật lý","moi truong":"môi trường","robot":"robot","vi mach":"vi mạch","dien tu":"điện tử","phan mem":"phần mềm","thiet ke":"thiết kế","nghien cuu":"nghiên cứu","thi nghiem":"thí nghiệm","tri tue nhan tao":"trí tuệ nhân tạo","ai":"trí tuệ nhân tạo","dia chat":"địa chất","ung dung":"ứng dụng"}
         if not re.search(r'password|mat khau|secret|token|otp|cccd|can cuoc|api\s*key|@|\d{5,}',simple) and len(message)<=250:
-            if re.match(r'^(?:em|minh|toi) (?:thich|khong thich|dam me|quan tam den|muon lam|muon hoc ve)\b',simple):
-                if re.match(r'^(?:em|minh|toi) khong thich\b',simple):
-                    prefs=[p for p in prefs if _fold(p).replace("khong ","")!=simple.replace("khong ","")]
-                if message not in prefs:prefs.append(message)
-        self._put(session_id,replace(current,preferences=tuple(prefs[-6:]),updated_at=self.clock()))
+            for clause in re.split(r'[,;.!?]|\bnhung\b|\bma\b',simple):
+                m=re.search(r'\b(?:em|minh|toi)\s+(khong thich|khong muon hoc|thich|dam me|quan tam den|muon lam|muon hoc ve)\s+(.+)',clause)
+                if not m: m=re.search(r'^\s*(khong thich|thich)\s+(.+)',clause)
+                if not m:continue
+                for term,label in labels.items():
+                    if has(m[2].strip(),term):
+                        prefs=[p for p in prefs if p not in ("Thích "+label,"Không thích "+label)]
+                        prefs.append(("Không thích " if m[1].startswith("khong") else "Thích ")+label)
+        self._put(session_id,replace(current,preferences=tuple(prefs[-8:]),updated_at=self.clock()))
         return result
 
     def _answer(self, message: str, year: int | None,
@@ -211,7 +226,15 @@ class ConversationManager:
             named,explicit=resolve_programs(message,all_majors(2026))
             target=previous.lookup_codes or previous.last_codes
             embedded,problem=extract_year(message,year)
-            if not explicit and target and not problem and len(message)<=180:
+            decision=decide_rules(message,waiting_for_interest=previous.awaiting_interest,selected_codes=previous.last_codes) if previous.last_codes else Decision()
+            # Existing ordinal and ambiguous curriculum questions must keep their
+            # established clarification/detail behavior.
+            if not explicit and target and not problem and len(message)<=180 and not (kind=="curriculum" and previous.last_codes and ("nganh" in normalize_aliases(message) or decision.action in ("detail","compare","clarify"))):
+                referent=normalize_aliases(message)
+                if len(target)>1 and any(has(referent,p) for p in ("nganh do","nganh nay","cua no")):
+                    return {"answer":"Bạn muốn hỏi ngành nào trong danh sách? Hãy chọn tên hoặc mã ngành cụ thể.","intent":"knowledge_lookup","status":"clarification_needed","sources":[]}
+                if decision.action=="detail" and decision.indices:
+                    target=tuple(previous.last_codes[i-1] for i in decision.indices if 1<=i<=len(previous.last_codes))
                 rows=[r for r in all_majors(2026) if r["code"] in target]
                 fact=knowledge_answer(message,embedded or previous.year,kind,rows)
                 fact.pop("_lookup_codes",None)

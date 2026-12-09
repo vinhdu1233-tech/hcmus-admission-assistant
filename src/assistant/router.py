@@ -37,6 +37,7 @@ def normalized(s:str)->str:
 def detect_intent(message:str)->str:
     s=normalize_aliases(message)
     if any(has(s,t) for t in ('hoc phi','hocphi','chi phi hoc','bao nhieu tien')):return 'tuition_lookup'
+    if facet(message) in ('cutoff','scholarship','career','curriculum') and not any(has(s,t) for t in ('so thich','nen chon','goi y nganh','phu hop','nen hoc')):return 'knowledge_lookup'
     if any(has(s,t) for t in ('diem chuan','diem san','co hoi dau','co hoi trung tuyen','hoc bong','ky tuc xa','ma truong','dia chi','lien he','luong cao','luong bao nhieu','chung chi ielts','uu tien chung chi','chung chi ngoai ngu','mon nao','mon gi','gom nhung mon','thuoc khoa','chuyen nganh nao','hoc bang tieng anh','hoc may nam','dieu kien trung tuyen','diem uu tien','ty le trung tuyen','luong sau tot nghiep','cam ket viec lam','hoc bong','chuong trinh lien ket quoc te')):return 'unsupported_fact'
     if any(has(s,t) for t in ('phuong thuc','xet tuyen bang','hinh thuc xet tuyen','xet hoc ba','xet tuyen thang','xet diem thi','dgnl','danh gia nang luc','xet hoc ba','xet thang')):return 'admission_methods'
     if any(has(s,t) for t in ('so thich','em thich','toi thich','minh thich','nen chon','nen hoc','goi y nganh','phu hop','muon hoc ve','dam me','quan tam den','muon lam','muon tim nganh','gioi toan','thich lam','thich nghien cuu','i like','interested in')) and not combinations(message):return 'major_exploration'
@@ -78,7 +79,7 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
     if focus_query is None and candidates_override is None:
         combined=constrained_recommendation(message,y) or compound_answer(message,y)
         if combined is not None:return combined
-    if intent=='unknown' and clean.strip(' !?.') in ('xin chao','chao','chao ban','hello','hi','ban la ai','ban co the giup gi cho toi','cam on','cam on ban','tam biet'):
+    if intent=='unknown' and clean.strip(' !?.') in ('xin chao','chao','chao ban','hello','hi','hey','hi ban','hello ban','chao buoi sang','chao buoi toi','ban la ai','ban co the giup gi cho toi','cam on','cam on ban','tam biet'):
         fallback='Chào bạn! Mình là HCMUS Guide, hỗ trợ tra cứu tuyển sinh, khám phá ngành và lập kế hoạch. Bạn muốn tìm hiểu điều gì?' if not any(x in clean for x in ('cam on','tam biet')) else 'Rất vui được hỗ trợ bạn. Chúc bạn chuẩn bị tuyển sinh thật tốt!'
         return response(natural_response(message) or fallback,intent)
     if intent=='unknown':
