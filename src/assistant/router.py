@@ -9,7 +9,7 @@ from src.assistant.ai import explain_with_ai
 from src.assistant.admission_query import combinations, count_request, query_operation, normalize_aliases, has
 from src.assistant.local_nlu import semantic_intent
 from src.assistant.knowledge import knowledge_answer, facet
-from src.assistant.conversation_engine import natural_response, compound_answer, constrained_recommendation
+from src.assistant.conversation_engine import natural_response, compound_answer, constrained_recommendation, recommendation_constraints
 
 PORTAL = 'https://tuyensinh.hcmus.edu.vn/'
 PUBLISHED_2026_PROGRAM_COUNT = 39
@@ -36,6 +36,7 @@ def normalized(s:str)->str:
 
 def detect_intent(message:str)->str:
     s=normalize_aliases(message)
+    if recommendation_constraints(message):return 'major_exploration'
     if any(has(s,t) for t in ('hoc phi','hocphi','chi phi hoc','bao nhieu tien')):return 'tuition_lookup'
     if facet(message) in ('cutoff','scholarship','career','curriculum') and not any(has(s,t) for t in ('so thich','nen chon','goi y nganh','phu hop','nen hoc')):return 'knowledge_lookup'
     if any(has(s,t) for t in ('diem chuan','diem san','co hoi dau','co hoi trung tuyen','hoc bong','ky tuc xa','ma truong','dia chi','lien he','luong cao','luong bao nhieu','chung chi ielts','uu tien chung chi','chung chi ngoai ngu','mon nao','mon gi','gom nhung mon','thuoc khoa','chuyen nganh nao','hoc bang tieng anh','hoc may nam','dieu kien trung tuyen','diem uu tien','ty le trung tuyen','luong sau tot nghiep','cam ket viec lam','hoc bong','chuong trinh lien ket quoc te')):return 'unsupported_fact'
