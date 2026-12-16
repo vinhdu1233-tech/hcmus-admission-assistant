@@ -1,3 +1,9 @@
+> **FINAL COURSEWORK SUBMISSION — START HERE**
+>
+> The current submission code is on [release/final-submission](https://github.com/vinhdu1233-tech/hcmus-admission-assistant/tree/release/final-submission). Use its README and Docker installation guide for grading. The instructions below describe an earlier development version.
+>
+> `git clone -b release/final-submission --single-branch https://github.com/vinhdu1233-tech/hcmus-admission-assistant.git`
+
 # HCMUS Guide — Admission & Study Assistant
 
 > **Dự án sinh viên CSC10014, không phải website chính thức của HCMUS.** Thông tin tuyển sinh phải được kiểm tra lại theo năm và nguồn trường công bố.
