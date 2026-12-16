@@ -93,6 +93,27 @@ def query_operation(message,rows,known_combinations):
                 sources.append(dict(title=row['source_title'],url=row['source_url'],admission_year=2026))
         return answer,status,sources,list(r['code'] for r in selected)
     if len(combos)>1:
+        # Only intersect on an explicit "cả X và Y" list/count request.
+        # Keep ambiguity handling for alternatives, comparisons and named programs.
+        if (len(combos)==2 and not names and not explicit
+                and (has(s,'nganh nao') or count_request(s))
+                and not re.search(r'\b(khong|hoac|hay|tru|ngoai|chi|so sanh)\b',s)
+                and re.search(r'\bca (?:hai )?(?:to hop )?[a-z]\d{2} va (?:to hop )?[a-z]\d{2}\b',s)):
+            unknown=[code for code in combos if code not in known_combinations]
+            if unknown:
+                return out(f'Chưa có dữ liệu xác minh về tổ hợp {unknown[0]} năm 2026.',
+                           'insufficient_evidence')
+            selected=[r for r in rows if set(combos).issubset(
+                part.strip() for part in (r.get('combinations') or '').split(','))]
+            both=' và '.join(combos)
+            if not selected:
+                return out(f'Chưa tìm thấy ngành xét cả {both} trong dữ liệu năm 2026.',
+                           'insufficient_evidence')
+            prefix=f'Có {len(selected)} ngành/nhóm ngành xét cả {both} năm 2026.'
+            if count_request(s):
+                return out(prefix,selected=selected)
+            lines='\n'.join(f"• {r['name']} ({r['code']})" for r in selected)
+            return out(prefix+'\n'+lines,selected=selected)
         return out('Bạn muốn tìm theo tổ hợp nào? Vui lòng nhập một mã tổ hợp (ví dụ A01).','clarification_needed')
     if combos and combos[0] not in known_combinations:
         return out(f'Chưa có dữ liệu xác minh về tổ hợp {combos[0]} trong bộ tuyển sinh 2026. Bạn kiểm tra lại mã tổ hợp nhé.','insufficient_evidence')
