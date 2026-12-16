@@ -1,4 +1,5 @@
 """Integration tests for SQLite and FastAPI's deterministic Router."""
+from contextlib import closing
 import json
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +15,7 @@ def isolated_database(tmp_path,monkeypatch):
     initialize_database()
 
 def test_sqlite_tables_and_source():
-    with connect() as db:
+    with closing(connect()) as db, db:
         names={r[0] for r in db.execute('SELECT name FROM sqlite_master WHERE type="table"')}
         assert {'sources','majors','major_combinations','admission_methods'}<=names
         expected=len(json.loads(SEED.read_text(encoding='utf-8'))['majors'])
@@ -71,7 +72,7 @@ def test_more_than_twenty_programs_are_returned():
     # Synthetic records exist ONLY in tmp_path database created by the fixture.
     # They are NOT persisted into official JSON or the real admissions DB.
     existing = count_majors(2026)
-    with connect() as db:
+    with closing(connect()) as db, db:
         for index in range(max(0, 25-existing)):
             db.execute(
                 'INSERT INTO majors(year,code,name,quota,tags_json,source_id) VALUES (2026,?,?,?,?,1)',
