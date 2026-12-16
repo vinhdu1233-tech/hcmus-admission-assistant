@@ -1,35 +1,25 @@
 # HCMUS Guide — Admission & Study Assistant
 
-> Đồ án sinh viên CSC10014 — Team 05. Không phải website tuyển sinh chính thức của HCMUS.
+Team 05 · CSC10014 Computational Thinking · Final coursework submission
 
-## Bắt đầu tại đây (macOS / Windows)
+This is a student project, not the official HCMUS admissions website.
 
-**[Hướng dẫn cài đặt và chạy bằng Docker Desktop — từng bước cho macOS và Windows](docs/DOCKER_LOCAL.md)**
+**Start here:** this branch contains the B9 product code. The tested application baseline is `5df481b136892e7c7f21ed6cbe9cf8660eaa213a`. The submission branch removes old setup notes and provides one clear entry point. The independent website acceptance results are recorded separately in the team's submitted testing evidence.
 
-Bản sản phẩm có tài khoản, lịch và thông báo hiện nằm trên branch `feat/week1-auth-calendar-monitoring` ([PR #14](https://github.com/vinhdu1233-tech/hcmus-admission-assistant/pull/14)), chưa merge vào main tại thời điểm cập nhật tài liệu. Các thành viên cần clone đúng branch, không chạy hướng dẫn MVP cũ ở port 5501.
+## Run the website (macOS or Windows)
 
-### Quick start — Docker, chưa cần Ollama
-
-Cài Git và Docker Desktop, mở Docker Desktop (Windows dùng Linux containers với WSL 2). Mở Terminal trên macOS hoặc PowerShell trên Windows:
+Install Git and Docker Desktop. Start Docker Desktop (Windows: Linux containers / WSL 2).
 
 ```bash
-git clone --branch feat/week1-auth-calendar-monitoring --single-branch https://github.com/vinhdu1233-tech/hcmus-admission-assistant.git
+git clone --branch release/final-submission --single-branch https://github.com/vinhdu1233-tech/hcmus-admission-assistant.git
 cd hcmus-admission-assistant
 ```
 
-Tạo file môi trường nếu chưa có:
+Create the local configuration only if it does not already exist:
 
-**macOS**
-```bash
-test -f .env || cp .env.example .env
-```
+macOS: `test -f .env || cp .env.example .env`
 
-**Windows PowerShell**
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-Cả hai hệ điều hành:
+Windows PowerShell: `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`
 
 ```bash
 docker compose -f compose.product.yml up -d --build
@@ -37,52 +27,51 @@ docker compose -f compose.product.yml ps
 ```
 
 - Website: http://localhost:8080/
-- Đăng ký / đăng nhập: http://localhost:8080/portal.html#account
-- Calendar: http://localhost:8080/portal.html#calendar
-- MailHog (OTP): http://localhost:8025/
-- Kiểm tra phiên bản: http://localhost:8080/api/config
+- Account: http://localhost:8080/portal.html#account
+- Test email (OTP): http://localhost:8025/
+- Version: http://localhost:8080/api/config
 
-Để dùng AI local, cài Ollama và chọn **một** trong hai cấu hình AI trong [hướng dẫn đầy đủ](docs/DOCKER_LOCAL.md#4-chạy-ai-với-ollama-tùy-chọn). Không cần cài Python, Node.js hoặc SQLite trên máy nếu chạy Docker. Không cần API key để chạy chế độ mặc định hoặc Ollama local.
+Create an administrator in the local database:
 
-## Ba tính năng chính
-
-| Feature | Phạm vi hiện tại trên development branch |
-| --- | --- |
-| **F1 — Verified Admissions Lookup** | Tra cứu dữ liệu tuyển sinh đã xác minh qua SQLite, trả về nguồn chính thức. Dataset cấu trúc gồm 39 ngành/nhóm ngành năm 2026. |
-| **F2 — AI Major Exploration** | Nhận diện ý định, truy xuất theo từ khóa, gợi ý ngành, hỗ trợ ngữ cảnh có giới hạn và giải thích bằng Ollama tùy chọn. |
-| **F3 — Smart Admissions Planning & Progress Tracking** | Checklist theo tài khoản, lịch chính thức/cá nhân, giám sát nguồn tuyển sinh, đề xuất deadline để Admin xác minh, cập nhật lịch cá nhân có xác nhận, lời nhắc và thông báo. |
-
-Authentication, OTP, RBAC, lịch sử chat và Admin Dashboard là dịch vụ hỗ trợ chung, không phải Feature 4 độc lập. F3 hỗ trợ chuẩn bị hồ sơ, **không nộp hồ sơ thật vào hệ thống HCMUS**.
-
-## Kiến trúc chạy local
-
-```text
-Browser (localhost:8080)
-  -> guide container: Node.js proxy -> FastAPI (internal :8000)
-       |-- SQLite: admissions.sqlite3 + product.sqlite3
-       |-- Worker: source monitoring, reminders, notifications
-       |-- SMTP -> mailhog container (:1025; web UI localhost:8025)
-       |-- Optional Ollama -> native host (:11434) OR ollama container
-  -> Browser notification permission / Web Push (optional)
+```bash
+docker compose -f compose.product.yml exec guide python -m scripts.create_product_admin --email admin@example.test --username admin
 ```
 
-Docker dùng volume `guide_data` để lưu dữ liệu và khóa phát triển. Tài khoản, lịch sử chat và checklist được thiết kế lưu theo tài khoản; ngữ cảnh suy luận của chatbot vẫn chủ yếu nằm trong RAM và có giới hạn. Không dùng `down -v` nếu muốn giữ dữ liệu.
+Choose a password and enter it twice. There is no shared default password. Register a separate student account on the website using MailHog for the verification code.
 
-## Phạm vi và trạng thái
+For optional local AI, account setup and troubleshooting, see [Local installation guide](docs/DOCKER_LOCAL.md).
 
-- Chế độ mặc định không gọi model AI trả phí; retrieval vẫn hoạt động. Ollama local hỗ trợ F2 và một số câu tiếp nối, không phải tất cả câu hỏi đều gọi AI.
-- Chưa triển khai nâng cấp semantic intent, hybrid RAG, persistent reasoning context và benchmark 500 cases; đây là kế hoạch phát triển.
-- 39 bản tóm tắt chương trình do nhóm biên soạn dựa trên các nguồn HCMUS; không phải toàn văn chương trình đào tạo. Mã xét tuyển lấy theo bảng chính thức; chênh lệch mã trong nguồn giới thiệu ngành AI được ghi ở `data/curated/program_profiles_2026.json`.
-- Không suy đoán điểm chuẩn, học phí hay dữ liệu năm chưa xác minh. Calendar chỉ công bố mốc đã được Admin xác minh; các mốc TEST chỉ dùng local.
-- Docker smoke và MVP checks trên commit `f6c299af` đã PASS; Product week 1 integration còn FAIL ở browser regression. [CI](https://github.com/vinhdu1233-tech/hcmus-admission-assistant/actions/runs/45990036706). Không coi branch là bản phát hành production. Web Push thật, trải nghiệm macOS/Windows và usability với người dùng vẫn cần xác nhận.
+## Features
 
-## Tài liệu
+| Feature | What the website does |
+|---|---|
+| F1 — Verified Admissions Lookup | Searches the curated 2026 admissions data and returns official source links. |
+| F2 — Major Exploration | Finds relevant majors from interests and stated conditions; optional local AI explains retrieved programs. |
+| F3 — Smart Admissions Planning | Saves checklist progress, calendar events and reminders per account. Verified deadline changes require administrator review, and personal updates require student acceptance. |
 
-- [Docker Desktop: macOS / Windows, Admin, OTP, Ollama, DBeaver, troubleshooting](docs/DOCKER_LOCAL.md)
-- [Week 1 product setup and acceptance](docs/WEEK1_PRODUCT_SETUP.md) — tài liệu kỹ thuật giai đoạn trước; ưu tiên hướng dẫn Docker hiện tại khi chạy full stack.
-- [SQLite và Router](README_DATABASE_ROUTER.md)
-- [Retrieval và Ollama](README_RAG.md)
-- [Multi-turn conversation](README_MULTITURN.md)
-- [Kiểm tra MVP 3 Features](README_MVP_3_TASKS.md)
+## Source code
 
-Nguồn chính: https://tuyensinh.hcmus.edu.vn/ và website các khoa trực thuộc HCMUS.
+| Folder or file | Purpose |
+|---|---|
+| `ui/` | Website and Node.js server |
+| `src/` | FastAPI, admissions lookup, recommendations, accounts and planning |
+| `data/curated/` | Admissions data and program profiles |
+| `scripts/` | Startup, admin setup and evaluation tools |
+| `tests/` | Automated test cases |
+| `docs/` | Installation and design documentation |
+| `compose.product.yml`, `Dockerfile` | Local Docker setup |
+
+The website uses Node.js, FastAPI, two SQLite databases, a background worker and optional Ollama. Account data stays in a local Docker volume. The default setup runs without a paid AI API.
+
+## Testing
+
+See the submitted report and B1–B9 evidence folder for test cases, results, screenshots and performance measurements. The B9 baseline recorded 644 Python tests passed (1 skipped), 12 JavaScript tests passed and 3,686/3,686 measured HTTP requests meeting the checks for those workloads. These results describe the recorded test runs, not every possible user action or the maximum system capacity.
+
+To run automated tests locally with Python 3.13 and Node.js 22, install `requirements-backend-dev.txt` in a virtual environment. Set `AI_PROVIDER=none` and `AI_EMBEDDINGS=0`, then run `python -m pytest -q tests` and `node --test tests/*.mjs`. The live MailHog integration test requires the local SMTP service and its test configuration.
+
+## Scope and references
+
+- Official source: https://tuyensinh.hcmus.edu.vn/
+- Admissions lookup: curated 2026 data; checklist configurations: 2025 and 2026.
+- AI explanations use retrieved program information. Missing or unsupported information is not treated as verified.
+- Earlier development notes and setup files remain available in the [original B9 source snapshot](https://github.com/vinhdu1233-tech/hcmus-admission-assistant/tree/5df481b136892e7c7f21ed6cbe9cf8660eaa213a).
