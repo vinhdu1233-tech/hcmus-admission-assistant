@@ -12,6 +12,7 @@ import time
 import unicodedata
 from dataclasses import dataclass, asdict, replace
 from src.assistant.knowledge import facet, knowledge_answer
+from src.assistant.conversation_engine import recommendation_constraints
 from typing import Callable
 
 from src.assistant.router import detect_intent, extract_year, route
@@ -222,7 +223,7 @@ class ConversationManager:
         previous = self._get(session_id)
         # Resolve follow-up factual facets before an exploration follow-up can swallow them.
         kind=facet(message)
-        if kind:
+        if kind and not recommendation_constraints(message):
             named,explicit=resolve_programs(message,all_majors(2026))
             target=previous.lookup_codes or previous.last_codes
             embedded,problem=extract_year(message,year)
@@ -276,7 +277,7 @@ class ConversationManager:
             # context. A reply can name ANY academic activity; model-assisted
             # interpretation is optional, while factual grounding is mandatory.
             decision = Decision()
-            if previous.last_codes and previous.year is not None:
+            if previous.last_codes and previous.year is not None and not recommendation_constraints(message):
                 decision = decide_rules(
                     message, waiting_for_interest=previous.awaiting_interest,
                     selected_codes=previous.last_codes,
