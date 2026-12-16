@@ -62,20 +62,28 @@ def compound_answer(message,year):
     out=response("\n\n".join(sections),"compound",status,sources);out["_lookup_codes"]=tuple(r["code"] for r in rows)
     return out
 
+def recommendation_constraints(message):
+    """Recognize explicit and preference-led constrained recommendations."""
+    s=normalize_aliases(message)
+    if PRIVATE.search(s):return None
+    combos=combinations(message)
+    import unicodedata
+    plain="".join(ch for ch in unicodedata.normalize("NFD",message.lower()) if unicodedata.category(ch)!="Mn").replace("đ","d")
+    budget=re.search(r'\b(duoi|toi da|khong qua|khong vuot qua)\s+(\d+)(?:[.,](\d+))?\s*(?:trieu|tr)\b',plain)
+    explicit=any(has(s,p) for p in ("goi y","nen chon","phu hop","nen hoc","tim nganh"))
+    preference=any(has(s,p) for p in ("em thich","toi thich","minh thich","dam me","quan tam den","muon hoc ve","muon lam","i like"))
+    implicit=preference and budget is not None and not any(has(s,p) for p in ("bao nhieu tien","hoc phi cua","diem chuan","hoc bong","co du dieu kien","chac chan trung tuyen"))
+    if not (explicit or implicit) or not (combos or budget):return None
+    return combos,budget,plain
+
+
 def constrained_recommendation(message,year):
     """Hard-filter by published combinations and annual tuition before ranking."""
     from src.assistant.router import response,COMBINATIONS
     from src.assistant.retrieval import retrieve_majors
-    s=normalize_aliases(message)
-    if PRIVATE.search(s) or not any(has(s,p) for p in ("goi y","nen chon","phu hop","nen hoc","tim nganh")):return None
-    combos=combinations(message)
-    budget=re.search(r'\b(duoi|toi da|khong qua|khong vuot qua)\s+(\d+)(?:[.,](\d+))?\s*(?:trieu|tr)\b',message.casefold().replace("đ","d"))
-    # Accent folding preserves digits but splits decimals. Use a separate accent-normalized input.
-    if not budget:
-        import unicodedata
-        plain="".join(ch for ch in unicodedata.normalize("NFD",message.lower()) if unicodedata.category(ch)!="Mn").replace("đ","d")
-        budget=re.search(r'\b(duoi|toi da|khong qua|khong vuot qua)\s+(\d+)(?:[.,](\d+))?\s*(?:trieu|tr)\b',plain)
-    if not combos and not budget:return None
+    constraints=recommendation_constraints(message)
+    if constraints is None:return None
+    combos,budget,plain=constraints
     if year is None:return response("Bạn muốn tìm ngành năm nào?","major_exploration","clarification_needed")
     if year!=2026:return response(f"Chưa có đủ dữ liệu đã xác minh năm {year}.","major_exploration","insufficient_evidence")
     if len(combos)>1:return response("Hãy chọn một tổ hợp xét tuyển để lọc.","major_exploration","clarification_needed")
@@ -83,7 +91,11 @@ def constrained_recommendation(message,year):
     limit=None
     if budget:limit=int(float(budget[2]+("."+budget[3] if budget[3] else ""))*1e6)
     eligible={r["code"] for r in all_majors(year) if (not combos or combos[0] in r["combinations"].split(", ")) and (limit is None or (tuition_values(r["code"]) and (max(tuition_values(r["code"]))<limit if budget[1]=="duoi" else max(tuition_values(r["code"]))<=limit)))}
-    pool=retrieve_majors(message,year,limit=10,allowed_codes=eligible)
+    # Eligibility terms must not inflate academic relevance scores.
+    query=plain[:budget.start()]+" "+plain[budget.end():] if budget else plain
+    query=re.sub(r'(?<![a-z0-9_])[a-z]\d{2}(?![a-z0-9_])',' ',query)
+    query=re.sub(r'\b(?:hoc phi|chi phi hoc|dong|moi nam|chi chon|xet tuyen|xet)\b',' ',query)
+    pool=retrieve_majors(query,year,limit=10,allowed_codes=eligible)
     if not pool:return response("Chưa tìm được gợi ý trong các hồ sơ liên quan đáp ứng đồng thời điều kiện bạn nêu. Bạn có thể điều chỉnh sở thích, tổ hợp hoặc ngân sách.","major_exploration","clarification_needed")
     chosen=pool[:3];sources=[]
     for row in chosen:

@@ -1,4 +1,5 @@
 """Offline checks for source-backed 2026 descriptions and all 3 feature interfaces."""
+from contextlib import closing
 import json
 
 import pytest
@@ -28,7 +29,7 @@ def test_verified_profiles_are_joined_to_2026_majors():
 
 
 def test_ai_profile_is_sourced_to_general_overview_not_code_mismatched_page():
-    with connect() as db:
+    with closing(connect()) as db, db:
         row = db.execute(
             "SELECT * FROM program_profiles WHERE year=2026 AND major_code='7480107'"
         ).fetchone()

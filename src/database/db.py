@@ -3,6 +3,7 @@ No external MySQL/Docker service required. Never infer missing data.
 """
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -77,7 +78,7 @@ def initialize_database(path: Path | None = None, seed_path: Path | None = None)
     path.parent.mkdir(parents=True, exist_ok=True)
     seed = json.loads(seed_path.read_text(encoding='utf-8'))
     year = seed['year']
-    with connect(path) as db:
+    with closing(connect(path)) as db, db:
         db.executescript(SCHEMA)
         source = seed['source']
         db.execute('INSERT OR REPLACE INTO sources(id,year,title,url,checked_at) VALUES (1,?,?,?,?)',
@@ -132,13 +133,13 @@ def search_majors(year:int,combination:str|None=None,limit:int=15) -> list[dict]
     else:
         sql+=' WHERE m.year=?'
     sql+=' ORDER BY m.name LIMIT ?';params.append(limit)
-    with connect() as db:
+    with closing(connect()) as db, db:
         return [dict(r) for r in db.execute(sql,params)]
 
 
 def all_majors(year:int) -> list[dict]:
     ensure_database()
-    with connect() as db:
+    with closing(connect()) as db, db:
         rows=db.execute('''SELECT m.code,m.name,m.quota,m.tags_json,
                (SELECT GROUP_CONCAT(c.combination, ', ') FROM major_combinations c
                 WHERE c.year=m.year AND c.major_code=m.code) AS combinations,
@@ -153,13 +154,13 @@ def all_majors(year:int) -> list[dict]:
 
 def get_methods(year:int) -> list[dict]:
     ensure_database()
-    with connect() as db:
+    with closing(connect()) as db, db:
         return [dict(r) for r in db.execute('SELECT * FROM admission_methods WHERE year=? ORDER BY code',(year,))]
 
 
 def count_majors(year:int) -> int:
     ensure_database()
-    with connect() as db:
+    with closing(connect()) as db, db:
         return int(db.execute('SELECT COUNT(*) FROM majors WHERE year=?',(year,)).fetchone()[0])
 
 if __name__ == '__main__':

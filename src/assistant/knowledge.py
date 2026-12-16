@@ -13,7 +13,7 @@ def facet(message):
         ("tuition",("hoc phi","hocphi","chi phi hoc","bao nhieu tien")),
         ("cutoff",("diem chuan","diem trung tuyen")),
         ("scholarship",("hoc bong",)),
-        ("career",("co hoi nghe nghiep","ra truong lam gi","tot nghiep lam gi","lam nghe gi","viec lam sau tot nghiep","nghe nghiep","ra lam gi","lam cong viec gi","co the lam gi","lam viec o dau","dau ra nghe nghiep")),
+        ("career",("co hoi nghe nghiep","ra truong lam gi","tot nghiep lam gi","lam nghe gi","viec lam sau tot nghiep","nghe nghiep","ra lam gi","lam cong viec gi","lam nhung cong viec gi","co the lam gi","lam viec o dau","dau ra nghe nghiep")),
         ("curriculum",("chuong trinh dao tao","hoc nhung mon","hoc mon gi","mon hoc","hoc may nam","hoc bao lau","hoc bang tieng anh","ngon ngu giang day","hoc gi","hoc nhung gi")),
     ):
         if any(has(s,t) for t in phrases):return name

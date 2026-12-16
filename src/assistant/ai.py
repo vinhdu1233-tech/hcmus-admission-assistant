@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import unicodedata
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,7 +27,7 @@ class RecommendationOutput(BaseModel):
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
 INSTRUCTIONS = """Bạn là trợ lý tư vấn KHÁM PHÁ ngành học HCMUS cho học sinh.
-Bạn chỉ được chọn từ các candidate có trong dữ liệu đã truy xuất.
+Bạn chỉ được chọn từ các candidate có trong dữ liệu đã truy xuất; danh sách đã xếp theo mức liên quan. Ưu tiên ngành đứng đầu khi có đủ bằng chứng, không cố trả đủ ba ngành. Không tạo lời giải thích nếu thiếu căn cứ.
 Mỗi lý do là 1-2 câu tiếng Việt tự nhiên, tối đa 180 ký tự, nêu khía cạnh
 riêng của ngành và liên hệ trực tiếp với sở thích học sinh. Hãy phân biệt các
 ngành thay vì lặp đi lặp lại cùng một cấu trúc câu.
@@ -60,7 +62,7 @@ def _validate(payload: dict, candidates: list[dict]) -> dict[str, str] | None:
     if not isinstance(payload, dict):
         return None
     suggestions = payload.get("recommendations")
-    if not isinstance(suggestions, list) or len(suggestions) > 3:
+    if not isinstance(suggestions, list) or len(suggestions) > min(3,len(candidates)):
         return None
     allowed = {row["code"] for row in candidates}
     accepted: dict[str, str] = {}
@@ -68,10 +70,18 @@ def _validate(payload: dict, candidates: list[dict]) -> dict[str, str] | None:
         if not isinstance(item, dict):
             return None
         code, reason = item.get("code"), item.get("reason")
-        if code not in allowed or not isinstance(reason, str):
+        if not isinstance(code,str) or code not in allowed or not isinstance(reason, str):
             return None
         reason = reason.strip()
         if not 8 <= len(reason) <= 300:
+            return None
+        folded="".join(c for c in unicodedata.normalize("NFD",reason.lower())
+                       if unicodedata.category(c)!="Mn").replace("đ","d")
+        # Provider text cannot introduce URLs, extra list items, other codes,
+        # or explicit guarantees. These checks do not prove semantic grounding.
+        if (re.search(r'https?://|www\.|[<>\r\n•]',reason,re.I)
+                or re.search(r'\b(?:cam ket|bao dam|dam bao|chac chan)\b.{0,55}\b(?:dau|trung tuyen|viec lam|luong)\b',folded)
+                or any(x!=code for x in re.findall(r'(?<!\w)7[0-9a-z]{6}(?:_[A-Z]+)?(?!\w)',reason))):
             return None
         if code in accepted:
             return None
@@ -198,7 +208,7 @@ def _explain_ollama(question: str, candidates: list[dict]) -> dict[str, str] | N
                     "type": "object",
                     "properties": {
                         "code": {"type": "string", "enum": codes},
-                        "reason": {"type": "string"},
+                        "reason": {"type": "string", "minLength": 8, "maxLength": 180},
                     },
                     "required": ["code", "reason"],
                     "additionalProperties": False,
