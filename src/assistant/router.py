@@ -36,12 +36,13 @@ def normalized(s:str)->str:
 
 def detect_intent(message:str)->str:
     s=normalize_aliases(message)
+    if any(has(s,t) for t in ('dam bao','bao dam','cam ket','chac chan')) and any(has(s,t) for t in ('dau','trung tuyen','do','viec lam','luong')):return 'unsupported_fact'
     if recommendation_constraints(message):return 'major_exploration'
     if any(has(s,t) for t in ('hoc phi','hocphi','chi phi hoc','bao nhieu tien')):return 'tuition_lookup'
     if facet(message) in ('cutoff','scholarship','career','curriculum') and not any(has(s,t) for t in ('so thich','nen chon','goi y nganh','phu hop','nen hoc')):return 'knowledge_lookup'
     if any(has(s,t) for t in ('diem chuan','diem san','co hoi dau','co hoi trung tuyen','hoc bong','ky tuc xa','ma truong','dia chi','lien he','luong cao','luong bao nhieu','chung chi ielts','uu tien chung chi','chung chi ngoai ngu','mon nao','mon gi','gom nhung mon','thuoc khoa','chuyen nganh nao','hoc bang tieng anh','hoc may nam','dieu kien trung tuyen','diem uu tien','ty le trung tuyen','luong sau tot nghiep','cam ket viec lam','hoc bong','chuong trinh lien ket quoc te')):return 'unsupported_fact'
     if any(has(s,t) for t in ('phuong thuc','xet tuyen bang','hinh thuc xet tuyen','xet hoc ba','xet tuyen thang','xet diem thi','dgnl','danh gia nang luc','xet hoc ba','xet thang')):return 'admission_methods'
-    if any(has(s,t) for t in ('so thich','em thich','toi thich','minh thich','nen chon','nen hoc','goi y nganh','phu hop','muon hoc ve','dam me','quan tam den','muon lam','muon tim nganh','gioi toan','thich lam','thich nghien cuu','i like','interested in')) and not combinations(message):return 'major_exploration'
+    if any(has(s,t) for t in ('so thich','em thich','toi thich','minh thich','chi thich','nen chon','nen hoc','goi y nganh','phu hop','muon hoc ve','dam me','quan tam den','muon lam','muon nghien cuu','muon xay dung','muon tim nganh','gioi toan','thich lam','thich nghien cuu','i like','interested in')) and not combinations(message):return 'major_exploration'
     if combinations(message) or has(s,'to hop') or has(s,'xet khoi'):return 'major_filter'
     if any(has(s,t) for t in ('checklist','giay to','ho so','deadline','lich tuyen sinh','han cuoi','nhac lich','nhap hoc','lich ca nhan','thong bao cua toi','nhac toi','nhac em')):return 'planning'
     if any(has(s,t) for t in ('nganh','tuyen sinh','ma nganh','chi tieu','cong nghe thong tin','khoa hoc may tinh','tri tue nhan tao','khoa hoc du lieu','he thong thong tin','ky thuat phan mem','computer science','chuong trinh tien tien','tang cuong tieng anh')) or re.search(r'\b\d{5}[a-z0-9]\d(?:_[a-z0-9]+)?\b',s):return 'admission_lookup'
@@ -77,6 +78,8 @@ def route(message:str,year:int|None,*,focus_query:str|None=None,
     clean=normalized(message)
     if re.search(r'api\s*key|password|secret|token|mat khau',clean):
         return response('Mình không thể cung cấp API key, mật khẩu hay dữ liệu riêng tư.', 'unknown')
+    if intent=='unsupported_fact' and any(has(normalize_aliases(message),t) for t in ('dam bao','bao dam','cam ket','chac chan')):
+        return response('Mình không thể bảo đảm kết quả trúng tuyển, việc làm hay mức lương. Hãy đối chiếu dữ liệu và điều kiện chính thức tại '+PORTAL,intent,'insufficient_evidence')
     if focus_query is None and candidates_override is None:
         combined=constrained_recommendation(message,y) or compound_answer(message,y)
         if combined is not None:return combined
