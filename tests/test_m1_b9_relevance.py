@@ -62,3 +62,30 @@ def test_admission_guarantee_rejected():
 
 def test_hobby_only_clarifies():
     assert route("Em chỉ thích đá bóng và nấu ăn, năm 2026 chọn ngành nào?",None)["status"]=="clarification_needed"
+
+
+@pytest.mark.parametrize("question",[
+    "Em thích sinh học",
+    "Em không thích lập trình; em thích sinh học",
+    "Em thích sinh học, làm thí nghiệm trong phòng lab",
+    "Em thích sinh học, không muốn học code",
+])
+def test_multiword_topic_survives_stopwords(question):
+    got=retrieval.retrieve_majors(question,2026)
+    assert got
+    assert all("sinh hoc" in retrieval.fold(r["name"]) for r in got)
+
+
+def test_biology_combination_constraints():
+    from src.database.db import all_majors
+    result=route("Em thích sinh học, chỉ xét B00. Nên chọn ngành nào năm 2026?",None)
+    assert result["status"]=="answered"
+    selected=result["_recommended_codes"]
+    rows={r["code"]:r for r in all_majors(2026)}
+    assert selected
+    assert all("B00" in rows[c]["combinations"].split(", ") for c in selected)
+    assert all("sinh hoc" in retrieval.fold(rows[c]["name"]) for c in selected)
+
+
+def test_negative_only_does_not_become_recommendation():
+    assert retrieval.retrieve_majors("Em không thích coding",2026)==[]
