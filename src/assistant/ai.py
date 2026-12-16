@@ -198,7 +198,7 @@ def _explain_ollama(question: str, candidates: list[dict]) -> dict[str, str] | N
                     "type": "object",
                     "properties": {
                         "code": {"type": "string", "enum": codes},
-                        "reason": {"type": "string"},
+                        "reason": {"type": "string", "minLength": 8, "maxLength": 180},
                     },
                     "required": ["code", "reason"],
                     "additionalProperties": False,
