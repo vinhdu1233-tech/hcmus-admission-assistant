@@ -58,7 +58,7 @@ def academic_topics(query):
     if phrase_present(query,"toan") and not any(k in weights for k in ("pure_math","applied_math")):
         for key,w in (("pure_math",0.75),("applied_math",0.75),("data",0.75)):
             weights.setdefault(key,w)
-    if "environment" in weights and any(phrase_present(query,p) for p in ("nuoc","bien","dai duong")):
+    if "environment" in weights and any(phrase_present(query,p) for p in ("o nhiem nuoc","bien","dai duong")) and not phrase_present(query,"nuoc thai"):
         weights.setdefault("marine",0.85)
     # Specific specializations take precedence over their parent discipline.
     if "medical_physics" in weights or "nuclear" in weights:
