@@ -87,13 +87,18 @@ def retrieve_majors(question: str, year: int, limit: int = 5, *, allowed_codes=N
     # Do not convert "không thích lập trình" into a positive interest.
     if re.search(r'\b(?:khong thich|khong muon hoc|khong quan tam den|khong dam me|dislike|do not like)\b',simple):
         positive=re.sub(r'\b(?:khong thich|khong muon hoc|khong quan tam den|khong dam me|dislike|do not like)\b.*?(?=\b(?:nhung|ma|em thich|minh thich|toi thich|i like|nam 20\d{2})\b|[,;.!?]|$)',' ',simple)
-        if not tokens(positive):return []
+        # A positive multiword subject may consist entirely of stopwords.
+        # Defer the evidence check until academic phrases are recognized.
         question=positive
         simple=fold(question)
     if re.search(r'\b(?:ve tranh|choi dan|da bong|nau an|ca hat|nhay mua)\b',simple) and not re.search(r'\b(?:lap trinh|toan|sinh hoc|hoa hoc|vat ly|du lieu|may tinh|dien tu|moi truong|vi mach|dia chat|robot|phan mem|tri tue nhan tao)\b',simple):
         return []
+    # Recognize whole subject phrases before lexical stopword filtering.
+    # Vietnamese 'sinh hoc', for example, is meaningful as a phrase even
+    # though both tokens occur in generic student-language stopwords.
+    weights = academic_topics(simple)
     terms = query_terms(question)
-    if not terms:
+    if not terms and not weights:
         return []
     rows = all_majors(year)
     if allowed_codes is not None:rows=[r for r in rows if r["code"] in allowed_codes]
@@ -103,7 +108,6 @@ def retrieve_majors(question: str, year: int, limit: int = 5, *, allowed_codes=N
     # Direct academic themes override incidental mentions in other programs.
     # Eligibility has already been applied by the caller; the model cannot
     # expand beyond the eligible SQLite rows.
-    weights = academic_topics(simple)
     direct = {r["code"]:direct_relevance(weights,fold(r["name"])) for r in rows}
     strongest = max(direct.values(), default=0.0)
     if weights:
